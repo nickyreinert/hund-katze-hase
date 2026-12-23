@@ -13,7 +13,7 @@ import { MINI_NAME } from './minis.js';
 import { createMini, facts, buttons } from './minigame.js';
 import { createGuide, pillows, alarm, sticker, FULL_SOON, TILE, HELPER, strangers, meet, tour, WORKSHOP, STICKERS, page, partTour, advice, upcoming } from './guide.js';
 import { AWARDS } from './awards.js';
-import { nodeAt, stepAt, reward, spoils, deals, trading, single, KINDS, MAP_FROM, FORK_FROM } from './map.js';
+import { nodeAt, stepAt, reward, spoils, deals, trading, single, refused, WARES, CHARGE, KINDS, MAP_FROM, FORK_FROM } from './map.js';
 import { begin, before, startReplay, canReplay, resultKey, record, clean, resultText } from './replay.js';
 import { nodes as nodeArt, cartridge } from './mapart.js';
 import { createAtlas, quip } from './atlas.js';
@@ -458,7 +458,7 @@ function title() {
     <div class="title"><button class="go" data-do="go">${going ? 'Weiter' : 'Los geht’s!'}</button></div>${shopButton()}
     <div class="grid">${entry(going, 'map', 'Karte')}${entry(p.level >= DAILY_FROM, 'daily', 'Level des Tages')}${entry(Math.max(p.level, save.best.level) >= E.FROM.puzzle, 'book', 'Rätselbuch')}${entry(p.level >= E.FROM.workshop && !shopButton(), 'shop', 'Bauplatz')}${entry(1, 'pair', 'Zu zweit')}${entry(1, 'learn', 'Lernspiele')}${entry(1, 'help', 'So geht es')}${entry(1, 'awards', 'Abzeichen')}${entry(1, 'settings', 'Einstellungen')}</div>
     <div class="rare">${entry(1, 'code', 'Spielstand')}${entry(going, 'reset', 'Neues Spiel')}${entry(install, 'install', 'Aufs Gerät holen')}</div>`,
-  { go: next, pair, learn: () => nap.games(), help: () => help(title), awards: () => collection(), shop: () => workshop(title), map: () => atlas.open(title), settings, code: saveCode, daily: () => goTo('daily'), book: () => goTo(GOD ? 'god-puzzles' : 'puzzles'), install: () => { install.prompt(); install = null; title(); }, reset: () => screen(`<h2>Neu anfangen?</h2><p>Level, Sticker und Sterne sind dann weg. Deine Abzeichen bleiben.</p>${starts().length > 1 ? `<p><label for="start">Start in Level</label> <select id="start">${starts().map(n => `<option>${n}</option>`).join('')}</select></p>` : ''}<div class="bar"><button data-do="yes">Neu anfangen</button><button class="go" data-do="no">Nein, behalten</button></div>`, { no: title, yes: () => { const game = fresh(); const given = history(+($('start')?.value || 1), true, game.seed); save.game = { ...game, log: given.length ? [{ start: given.length }, ...given] : [] }; store(save); next(); } }) });
+  { go: next, pair, learn: () => nap.games(), help: () => help(title), awards: () => collection(), shop: () => workshop(title), map: () => atlas.open(title), settings, code: saveCode, daily: () => goTo('daily'), book: () => goTo(GOD ? 'god-puzzles' : 'puzzles'), install: () => { install.prompt(); install = null; title(); }, reset: () => screen(`<h2>Neu anfangen?</h2><p>Level, Sticker und Sterne sind dann weg. Deine Abzeichen und Lernsterne bleiben.</p>${starts().length > 1 ? `<p><label for="start">Start in Level</label> <select id="start">${starts().map(n => `<option>${n}</option>`).join('')}</select></p>` : ''}<div class="bar"><button data-do="yes">Neu anfangen</button><button class="go" data-do="no">Nein, behalten</button></div>`, { no: title, yes: () => { const game = fresh(); const given = history(+($('start')?.value || 1), true, game.seed), earn = p.stars; save.game = { ...game, log: [...(given.length ? [{ start: given.length }, ...given] : []), ...(earn ? [{ earn }] : [])] }; store(save); next(); } }) });
 }
 function saveCode() {
   screen(`<h2>Spielstand</h2><p>Für Erwachsene: Mit diesem Code zieht das Spiel auf ein anderes Gerät um.</p>
@@ -893,6 +893,12 @@ if (GOD) {
     card: id => { const { log } = save.game; if (levelOf(derive(log).cards, id) < card(id).max) game.jump([...log, { card: id }]); },
     nap: () => nap.test,
     duo: mode => { screen('', {}); duo.start(mode, title); },
+    alone: () => { if (duo.open) duo.leave(); },
+    gift: () => {   // needs a board with animals
+      nap.treat();
+      if (!S() || E.bonus(S())) return game.jump(history(progress().level + (S() ? 1 : 0), true, save.game.seed));
+      guide.close(); close(); rest();
+    },
     change: fn => ready(s => { fn(s); store(save); hud(s); rest(); warn(); })(),
     win: ready(s => { s.goals = []; finish(); }),
     crash: ready(s => { s.heat = 100; finish(); }),
@@ -914,10 +920,22 @@ function pair() {
     <div class="cards pair"><button data-do="play" data-id="together">${pic(bossArt(1))}<b>Zusammen</b><span>Macht den Frechdachs froh! Er hat drei Wünsche.</span></button><button data-do="play" data-id="against">${pic(tiles[E.DISK])}<b>Gegeneinander</b><span>Jeder sammelt ein Tier. Wer ist zuerst fertig?</span></button></div>
     <div class="bar"><button data-do="back">Zurück</button></div>`, { back: title, play: mode => duo.start(mode, pair) });
 }
-const nap = createNap({ audio, busy: () => busy, between: () => !duo.open && !guide.open && (!$('over').hidden || !!S() && !S().moves), yawn: () => { if (!locked()) view.yawn(); }, gift: () => {   // from a walk with Bello
+const nap = createNap({ audio, busy: () => busy, between: () => !duo.open && !guide.open && (!$('over').hidden || !!S() && !S().moves), yawn: () => { if (!locked()) view.yawn(); }, purse: {
+  art: { runner: headArt, charge: tiles[E.BAT], fix: heart },
+  count: () => derive(save.game.log).stars,
+  refused: (id, full) => refused(id, derive(save.game.log), full),
+  earn: n => { const { log } = save.game, last = log.at(-1); if (last?.earn) last.earn += n; else log.push({ earn: n }); store(save); },
+  buy: id => {
+    const { log, run } = save.game;
+    log.push({ fee: WARES[id].fee, ...(id !== 'runner' && { [id]: 1 }) });
+    if (id === 'charge' && run) run.energy = Math.min(E.MAX_ENERGY, run.energy + CHARGE);   // a level that waits gets them at once
+    store(save); if (S()) hud(S());
+    title();
+  },
+}, gift: () => {   // bought with learning stars, or from the tasks between two levels
   const s = S(), free = DAILY || BOOK || locked() || E.bonus(s) ? [] : s.grid.flatMap((c, i) => c && E.plain(c) && !c.s ? [i] : []);
   if (!free.length) return false;
   s.grid[free[Math.floor(Math.random() * free.length)]].s = 'row';
-  store(save); view.show(s); view.announce('Ein Flitzer für dich!'); audio.play('made');
+  store(save); view.show(s); view.announce('Ein Flitzer!'); audio.play('made');
   return true;
 } });

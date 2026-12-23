@@ -81,6 +81,7 @@ export function createDuo({ audio, opts, never }) {
     }, 1100);
   }
   function start(mode) {
+    box.querySelector('.out').hidden = false;
     const order = shuffled([DISK, TAPE, JOY]), together = mode === 'together', all = together ? [WISH, WISH] : goals(lead);
     game = { mode, order, wants: together ? Array(2).fill(order[0]) : order.slice(0, 2), all, left: [...all], wish: 0, face: story?.face ?? Math.floor(Math.random() * 2 ** 29), ready: new Set(), over: false };
     const now = game;
@@ -95,12 +96,14 @@ export function createDuo({ audio, opts, never }) {
   }
   function leave(finished = false) { game = null; box.hidden = true; for (const side of sides) clearTimeout(side.idle); back(finished); }
   box.querySelector('.out').onclick = () => {   // a finger may slip, so ask first
+    box.querySelector('.out').hidden = true;   // both halves ask now, the button would only ask again
     const now = game, held = [0, 1].map(k => { const el = $(k, '.say'); return [el.hidden ? '' : el.innerHTML, el.onclick]; });
     for (const k of [0, 1]) tell(k, '<h2>Aufhören?</h2><button class="go" data-do="stay">Weiter spielen</button><button data-do="leave">Aufhören</button>', what => {
       if (what === 'leave') return leave();
+      box.querySelector('.out').hidden = false;
       held.forEach(([html, act], q) => { tell(q, html, () => {}); $(q, '.say').onclick = act; });
       if (game === now && now.ready.size === 2 && !now.over) sides.forEach(q => q.rest());
     });
   };
-  return { get open() { return !box.hidden; }, start(mode, then, way) { back = then; story = way; box.hidden = false; start(mode); } };
+  return { get open() { return !box.hidden; }, leave, start(mode, then, way) { back = then; story = way; box.hidden = false; start(mode); } };
 }

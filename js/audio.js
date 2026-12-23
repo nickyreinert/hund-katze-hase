@@ -112,6 +112,7 @@ export function createAudio(opts) {
     match: ({ chain = 1, size = 3 }) => run(Array.from({ length: Math.min(5, 1 + Math.ceil(size / 2)) }, (_, k) => chain - 1 + k), 0.045, 0.18, 0.11),
     land: () => tone(140, { to: 90, len: 0.06, vol: 0.1 }),
     made: () => woof(),
+    right: () => { tone(196, { len: 0.18, vol: 0.12 }); tone(262, { t: 0.09, len: 0.28, vol: 0.12 }); },
     talk: () => { woof(); woof(0.16); },
     line: ({ late = 0 }) => breath(700, { to: 3000, t: late, len: 0.3, vol: 0.18 }),
     bomb: ({ late = 0 }) => { for (let k = 0; k < 5; k++) tone(freq(k * 2), { t: late + k * 0.04, len: 0.14, vol: 0.1 }); },

@@ -8,6 +8,7 @@ export const SOUNDS = {
   tausch: { on: ['swap'], len: 0.3, vol: 0.5, variants: 2 },
   tippen: { on: ['select'], len: 0.15, vol: 0.35 },
   nein: { on: ['nope'], len: 0.4, vol: 0.5 },
+  richtig: { on: ['right'], len: 0.5, vol: 0.6 },
   bello: { on: ['talk'], len: 0.8, vol: 0.7, variants: 3 },
   geschafft: { on: ['win'], len: 2.5, vol: 1, duck: true },
   pause: { on: ['crash'], len: 2, vol: 0.8, duck: true },

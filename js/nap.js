@@ -1,19 +1,21 @@
 // Time limit for parents: after a while of play the animals get tired and take a nap. Off until a parent sets it.
-// One record for all modes, also the level of the day and the puzzle book: { limit, rest, tasks, played, extra, seen, from, walked, gift, camera, early, late, up }. walked: start of the nap with the last walk or hunt. Everything else is derived from it.
+// One record for all modes, also the level of the day and the puzzle book: { limit, rest, tasks, played, seen, from, gift, camera, early, late, up }. gift: runners to put on the next boards. Everything else is derived from it.
 import { atto, team, headArt, tiles, url } from './sprites.js';
 import { DISK } from './engine.js';
 import { lessons, AMOUNT, GAMES, mixed } from './learn.js';
 import { walk, canWalk, STEPS } from './walk.js';
-import { hunt, canHunt } from './hunt.js';
+import { hunt, canHunt, FINDS } from './hunt.js';
 import { GOD } from './progress.js';
+import { WARES } from './map.js';
 
-const KEY = GOD ? 'pfotentrubel.god-nap' : 'pfotentrubel.nap', MIN = 60000;
-export const LIMITS = [0, 10, 15, 20, 30], RESTS = [5, 10, 30, 60, 120, 240, 480, 0], TASKS = [0, 10, 20, 100], EARLY = [0, 6, 7, 8, 9], LATE = [0, 18, 19, 20, 21];   // minutes. limit 0: off, rest 0: until the next morning. tasks: highest number in sums, 0: no tasks. early, late: hours between which the animals are awake, 0: any time
-export const DUSK = 2 * MIN, EXTRA = 3 * MIN, MORE = 5 * MIN, MORNING = 6, DIM = 5 * MIN;   // evening light before the nap, time to finish a level after the limit, time won with tasks, hour of waking up, evening light before the night
+const KEY = globalThis.location?.hash?.startsWith('#god') ? 'pfotentrubel.god-nap' : 'pfotentrubel.nap', MIN = 60000;
+export const LIMITS = [0, 10, 15, 20, 30], RESTS = [5, 10, 30, 60, 120, 240, 480, 0], TASKS = [0, 10, 20, 100, 1000], EARLY = [0, 6, 7, 8, 9], LATE = [0, 18, 19, 20, 21];   // minutes. limit 0: off, rest 0: until the next morning. tasks: highest number in sums, 0: no tasks. early, late: hours between which the animals are awake, 0: any time
+export const DUSK = 2 * MIN, EXTRA = 3 * MIN, MORNING = 6, DIM = 5 * MIN;   // evening light before the nap, time to finish a level after the limit, hour of waking up, evening light before the night
 const STOP = 3;   // tasks between two levels
+const GIFTS = 3;   // runners that may wait
 const IDLE = MIN;   // without a tap for so long nobody plays
 
-export const FRESH = { limit: 0, rest: 10, tasks: 20, played: 0, extra: false, seen: 0, from: 0, walked: 0, gift: false, camera: 0, early: 0, late: 0, up: 0 };   // camera: off until a parent allows it. up: a parent woke them, no night until then
+export const FRESH = { limit: 0, rest: 10, tasks: 20, played: 0, seen: 0, from: 0, gift: 0, camera: 0, early: 0, late: 0, up: 0 };   // camera: off until a parent allows it. up: a parent woke them, no night until then
 export function wakesAt(from, rest) {
   if (rest) return from + rest * MIN;
   const d = new Date(from);
@@ -34,14 +36,14 @@ export const sleeping = (n, now, between) => night(n, now, between) || (asleep(n
 export const dusk = (n, now = 0) => Math.max(0, Math.min(1, Math.max(n.limit ? (n.played - n.limit * MIN) / DUSK + 1 : 0, n.late && now >= n.up ? (now - at(now, n.late)) / DIM + 1 : 0)));   // 0 day, 1 evening
 export const tired = (n, between) => !!n.limit && n.played >= n.limit * MIN + (between ? 0 : EXTRA);   // between: no level is interrupted
 // dt milliseconds of play. A break as long as a nap counts as one.
-export const spend = (n, now, dt) => ({ ...n, ...(n.seen && now >= wakesAt(n.seen, n.rest) && { played: 0, extra: false }), seen: now, played: (n.seen && now >= wakesAt(n.seen, n.rest) ? 0 : n.played) + dt });
-export const lieDown = (n, now) => ({ ...n, played: 0, extra: false, seen: now, from: now });
-export const offers = n => !!n.tasks && !n.extra;   // tasks help once per round, so the nap comes in any case
-export const stayUp = (n, now) => ({ ...n, played: n.limit * MIN - MORE, extra: true, seen: now });
+export const spend = (n, now, dt) => ({ ...n, ...(n.seen && now >= wakesAt(n.seen, n.rest) && { played: 0 }), seen: now, played: (n.seen && now >= wakesAt(n.seen, n.rest) ? 0 : n.played) + dt });
+export const lieDown = (n, now) => ({ ...n, played: 0, seen: now, from: now });
+export const given = n => ({ ...n, gift: Math.min(GIFTS, Number(n.gift) + 1) });   // a runner more. Older records say true or false
 
-// busy: tiles are moving, between: nothing would be interrupted now, yawn: one animal on the board yawns, gift: puts a runner on the board, false when there is no board for it now.
-export function createNap({ audio, busy, between, yawn, gift }) {
-  let memory = FRESH, last = Date.now(), touched = last, yawned = 0;   // memory: stands in when the browser does not store anything
+// busy: tiles are moving, between: nothing would be interrupted now, yawn: one animal on the board yawns, gift: puts a runner on the board, false when there is no board for it now. purse: the learning stars, { count(), earn(n), refused(id, full), buy(id), art }.
+export function createNap({ audio, busy, between, yawn, gift, purse }) {
+  let memory = FRESH, last = Date.now(), touched = last, yawned = 0, shift = 0;   // memory: stands in when the browser does not store anything. shift: the test mode moves the clock
+  const clock = () => Date.now() + shift;
   const read = () => { try { return { ...FRESH, ...JSON.parse(localStorage.getItem(KEY)) }; } catch { return memory; } };
   const write = n => { memory = n; try { localStorage.setItem(KEY, JSON.stringify(n)); } catch { /* memory has it */ } };
   const box = document.createElement('section'), light = document.createElement('div');
@@ -59,29 +61,24 @@ export function createNap({ audio, busy, between, yawn, gift }) {
   function close() { box.hidden = true; for (const el of others()) el.inert = false; }
   const bed = (mood, title, text) => `<i class="moon"></i><h2>${title}</h2><img class="friends" src="${url(team(mood))}" alt="Eine Katze, ein Hund und ein Kaninchen"><p class="bello"><i style="background-image:url(${url(atto)})"></i>${text}</p>`;
   function sleep() {
-    const { why, to } = sleeping(read(), Date.now()), hour = new Date(to).getHours();
+    const { why, to } = sleeping(read(), clock()), hour = new Date(to).getHours();
     const [title, text] = {
       nap: ['Alle machen ein Nickerchen', read().rest ? 'Wir sind müde. Spiel du doch mal ohne uns weiter!' : 'Wir sind müde. Gute Nacht! Bis morgen!'],
       dark: ['Draußen ist es dunkel', `Wir sehen den Ball nicht mehr. Gute Nacht! Bis morgen um ${hour} Uhr!`],
       early: ['Pst! Alle schlafen noch', `Kuschle dich noch mal ein! Um ${hour} Uhr wachen wir auf.`],
     }[why];
-    show('night', `${bed(1, title, text)}${why !== 'nap' || read().walked === read().from ? '' : `${canWalk() ? '<button class="go" data-do="walk">Mit Bello Gassi gehen</button>' : ''}${read().camera && canHunt() ? '<button class="go" data-do="hunt">Farben suchen</button>' : ''}`}<button class="quiet" data-do="parents">Für Eltern</button>`, { parents: () => parents(awake), walk: () => stroll(awake, true), hunt: () => search(awake, true) });
+    show('night', `${bed(1, title, text)}<button class="quiet" data-do="parents">Für Eltern</button>`, { parents: () => parents(awake) });
     box.dataset.why = why;
     moon();
   }
-  const moon = () => { const { from, to } = sleeping(read(), Date.now()); box.style.setProperty('--way', Math.min(1, Math.max(0, (Date.now() - from) / (to - from)))); };
+  const moon = () => { const { from, to } = sleeping(read(), clock()); box.style.setProperty('--way', Math.min(1, Math.max(0, (clock() - from) / (to - from)))); };
   function wake() {
     show('day', `${bed(0, 'Alle sind wieder wach!', 'Wuff! Schön, dass du da bist.')}<button class="go" data-do="go">Weiter</button>`, { go: () => { close(); audio.start(); audio.scene(); audio.play('made'); } });
   }
 
   const bello = text => `<p class="bello"><i style="background-image:url(${url(atto)})"></i>${text}</p>`;
-  function goToBed() { write(lieDown(read(), Date.now())); audio.scene('musik-traum'); audio.play('spray'); sleep(); }
-  // The last chance to stay up. As long as it is open, nothing counts.
-  function offer() {
-    show('ask tired', `<h2>Alle werden müde</h2><img class="friends" src="${url(team(1))}" alt="Eine Katze, ein Hund und ein Kaninchen">${bello(`Hilfst du uns? Schaffst du ${AMOUNT} Aufgaben? Dann bleiben wir noch ${MORE / MIN} Minuten wach!`)}<button class="go" data-do="go">Ja, ich helfe!</button><button data-do="bed">Nein, gute Nacht!</button>`,
-      { bed: goToBed, go: () => study(goToBed, () => { write(stayUp(read(), Date.now())); thanks(`Danke! Jetzt sind wir noch ${MORE / MIN} Minuten wach.`, close); }) });
-  }
-  const study = (stop, done, order) => lessons({ show, box, audio, max: read().tasks || 20, stop, done, order });
+  function goToBed() { write(lieDown(read(), clock())); audio.scene('musik-traum'); audio.play('spray'); sleep(); }
+  const study = (stop, done, order, star) => lessons({ show, box, audio, max: read().tasks || 20, stop, done, order, star });
   function thanks(text, then, art = '') {
     audio.play('win');
     show('ask', `<h2>Super gemacht!</h2>${art || `<img class="friends" src="${url(team(0))}" alt="">`}${bello(text)}<button class="go" data-do="go">Weiter</button>`, { go: then });
@@ -91,32 +88,45 @@ export function createNap({ audio, busy, between, yawn, gift }) {
     if (!read().tasks) return false;
     show('ask', `<h2>Bello braucht dich!</h2><img class="friends" src="${url(team(0))}" alt="Eine Katze, ein Hund und ein Kaninchen">${bello(`Hilfst du mir bei ${STOP} Aufgaben? Dann schenke ich dir einen Flitzer!`)}<button class="go" data-do="go">Ja, ich helfe!</button><button data-do="skip">Nicht jetzt</button>`, {
       skip: () => { close(); then(); },
-      go: () => study(() => { close(); then(); }, () => { write({ ...read(), gift: true }); thanks('Danke! Im nächsten Level wartet ein Flitzer auf dich.', () => { close(); then(); }, `<img class="prize" src="${url(headArt)}" alt="">`); }, mixed(STOP)),
+      go: () => study(() => { close(); then(); }, () => { write(given(read())); thanks('Danke! Im nächsten Level wartet ein Flitzer auf dich.', () => { close(); then(); }, `<img class="prize" src="${url(headArt)}" alt="">`); }, mixed(STOP)),
     });
     return true;
   }
-  function games() {
-    show('ask', `<h2>Lernspiele</h2><div class="games">${Object.entries(GAMES).map(([id, name]) => `<button data-do="play" data-id="${id}">${name}</button>`).join('')}<button class="go" data-do="play" data-id="">Gemischt</button></div><button class="stop" data-do="back">Zurück</button>`,
-      { back: close, play: id => study(games, () => thanks('Du hast alle Aufgaben geschafft!', games), id ? Array(AMOUNT).fill(id) : undefined) });
+  const counted = n => `${n} ${n === 1 ? 'Lernstern' : 'Lernsterne'}`;
+  function games() {   // the time to play stands still in here, like on every screen of this box
+    const list = Object.entries(GAMES).filter(([id]) => id !== 'turn' || canWalk());
+    show('ask', `<h2>Lernspiele</h2><p>Du hast <b>${counted(purse.count())}</b>.</p><div class="games"><button data-do="shop">Sterne eintauschen</button>${list.map(([id, name]) => `<button data-do="play" data-id="${id}">${name}</button>`).join('')}${canWalk() ? '<button data-do="walk">Gassi gehen</button>' : ''}${read().camera && canHunt() ? '<button data-do="hunt">Farben suchen</button>' : ''}<button class="go" data-do="play" data-id="">Gemischt</button></div><button class="stop" data-do="back">Zurück</button>`,
+      { back: close, shop, walk: () => stroll(games, true), hunt: () => search(games, true), play: id => study(games, () => thanks(`Alles geschafft! Du hast jetzt ${counted(purse.count())}.`, games), id ? Array(AMOUNT).fill(id) : undefined, () => purse.earn(1)) });   // each task counts at once, so stopping loses nothing
   }
-  const awake = () => sleeping(read(), Date.now()) ? sleep() : wake();
-  function reward(back, real) {
-    if (real) write({ ...read(), walked: read().from, gift: true });
-    thanks('Das war schön! Nachher wartet ein Flitzer auf dich.', back, `<img class="prize" src="${url(headArt)}" alt="">`);
+  function shop() {
+    const has = purse.count(), full = Number(read().gift) >= GIFTS;
+    show('ask', `<h2>Eintauschen</h2><p>Du hast <b>${counted(has)}</b>. Jede richtige Aufgabe bringt einen.</p><div class="wares">${Object.entries(WARES).map(([id, { fee, name, text }]) => { const no = purse.refused(id, full); return `<button data-do="buy" data-id="${id}" ${no || has < fee ? 'disabled' : ''}><img src="${url(purse.art[id])}" alt=""><b>${name}</b><span>${no || text}</span><em>${counted(fee)}</em></button>`; }).join('')}</div><button data-do="back">Zurück</button>`,
+      { back: games, buy: id => { purse.buy(id); if (id === 'runner') write(given(read())); audio.play('card'); shop(); } });
+  }
+  const awake = () => sleeping(read(), clock()) ? sleep() : wake();
+  function reward(back, real, stars) {
+    if (real) purse.earn(stars);
+    thanks(real ? `Das war schön! Du hast jetzt ${counted(purse.count())}.` : 'Das war schön!', back);
   }
   const sorry = (title, text, back) => show('ask', `<h2>${title}</h2>${bello(text)}<button class="go" data-do="back">Zurück</button>`, { back });
-  const search = (back, real) => hunt({ show: (html, handlers) => show('ask hunt', html, handlers), box, audio, bello, stop: back, done: () => reward(back, real), fail: () => box.querySelector('.lens') && sorry('Farben suchen', 'Hier darf ich leider nicht durch die Kamera schauen.', back) });
-  // A walk in the nap: real steps, and a runner waits on the board afterwards.
+  const search = (back, real) => hunt({ show: (html, handlers) => show('ask hunt', html, handlers), box, audio, bello, stop: back, done: () => reward(back, real, FINDS), fail: () => box.querySelector('.lens') && sorry('Farben suchen', 'Hier darf ich leider nicht durch die Kamera schauen.', back) });
+  // A walk: real steps for as many stars as a round of tasks. The screen is black while the child walks, so there is nothing to look at. It comes back when the child stands still.
   function stroll(back, real) {
-    show('ask walk', `<h2>Gassi gehen</h2><div class="way"><img src="${url(tiles[DISK])}" alt=""></div><p class="big" role="status"><b>0</b> von ${STEPS} Schritten</p>${bello('Geh mit mir spazieren! Halte das Handy gut fest. Schau nach vorn, nicht aufs Handy.')}<button data-do="back">Zurück</button>`, { back: () => { stop(); back(); } });
-    const stop = walk(n => {
-      if (!box.querySelector('.way')) return stop();
+    show('ask walk', `<h2>Gassi gehen</h2><div class="way"><img src="${url(tiles[DISK])}" alt=""></div><p class="big" role="status"><b>0</b> von ${STEPS} Schritten</p>${bello('Geh langsam mit mir spazieren! Lass das Handy an und steck es ein. Ich belle, wenn wir da sind.')}<p class="dark"></p><button data-do="back">Zurück</button>`, { back: () => { end(); back(); } });
+    let still, warned = 0;
+    const end = () => { clearTimeout(still); stop(); };
+    const stop = walk((n, fast) => {
+      if (!box.querySelector('.way')) return end();
+      box.classList.add('pocket');
+      clearTimeout(still); still = setTimeout(() => box.classList.remove('pocket'), 3000);
+      box.querySelector('.dark').textContent = fast ? 'Langsam! Beim Rennen zähle ich nicht.' : 'Schau nach vorn! Zum Gucken bleib stehen.';
+      if (fast && clock() - warned > 2500) { warned = clock(); audio.play('nope'); }
       if (Math.floor(n / 10) > Math.floor(+box.querySelector('b').textContent / 10)) audio.play('tick', { size: 8 });
       box.querySelector('b').textContent = Math.min(STEPS, n);
       box.style.setProperty('--walk', Math.min(1, n / STEPS));
       if (n < STEPS) return;
-      stop();
-      reward(back, real);
+      end();
+      reward(back, real, AMOUNT);
     }, () => box.querySelector('.way') && sorry('Gassi gehen', 'Hier kann ich deine Schritte leider nicht zählen.', back));
     box.style.setProperty('--walk', 0);
   }
@@ -130,45 +140,43 @@ export function createNap({ audio, busy, between, yawn, gift }) {
   function setUp(back) {
     const n = read(), name = (id, v) => id === 'camera' && v ? 'An' : !v ? id === 'rest' ? 'Bis morgen' : 'Aus' : id === 'early' || id === 'late' ? `${v} Uhr` : id !== 'rest' ? v : v < 60 ? `${v} Min.` : `${v / 60} Std.`;
     const row = (id, list, title) => `<div class="row" role="group" aria-label="${title}">${list.map(v => `<button data-do="${id}" data-id="${v}" aria-pressed="${n[id] === v}">${name(id, v)}</button>`).join('')}</div>`;
-    const set = change => { write({ ...n, ...change, played: 0, extra: false, from: asleep(n, Date.now()) ? n.from : 0 }); setUp(back); };   // counts from now on. A nap that is over must not come back when naps get longer
+    const set = change => { write({ ...n, ...change, played: 0, from: asleep(n, clock()) ? n.from : 0 }); setUp(back); };   // counts from now on. A nap that is over must not come back when naps get longer
     show('sheet', `<h2>Zeit für ein Nickerchen</h2><p>Nach der Spielzeit werden die Tiere müde. Das Level darf noch fertig werden, höchstens ${EXTRA / MIN} Minuten lang.</p>
       <h3>Spielzeit in Minuten</h3>${row('limit', LIMITS, 'Spielzeit')}${n.limit ? `<h3>So lange schlafen sie</h3>${row('rest', RESTS, 'Nickerchen')}` : ''}
       <h3>Morgens wach ab</h3>${row('early', EARLY, 'Morgens wach ab')}<h3>Abends wach bis</h3>${row('late', LATE, 'Abends wach bis')}<p>Kurz vorher wird es langsam dunkel.</p>
-      <h3>Aufgaben: Rechnen bis</h3>${row('tasks', TASKS, 'Aufgaben')}
+      <h3>Aufgaben: Rechnen bis</h3>${row('tasks', TASKS, 'Aufgaben')}<p>Ab 100 auch mit Malnehmen und Teilen.</p>
       ${canHunt() ? `<h3>Kamera für die Farbensuche</h3>${row('camera', [0, 1], 'Kamera')}<p>Das Bild bleibt auf diesem Gerät. Es wird nicht gespeichert.</p>` : ''}
       <h3>Ausprobieren</h3><div class="row"><button data-do="study">Aufgaben</button>${canWalk() ? '<button data-do="walk">Gassi gehen</button>' : ''}${n.camera && canHunt() ? '<button data-do="hunt">Farben suchen</button>' : ''}${GOD ? '' : '<button data-do="god">Testmodus</button>'}</div>
-      ${sleeping(n, Date.now()) ? '<button data-do="wake">Jetzt aufwecken</button>' : ''}<button class="go" data-do="done">Fertig</button>`,
-    { limit: v => set({ limit: +v }), rest: v => set({ rest: +v }), early: v => set({ early: +v }), late: v => set({ late: +v }), tasks: v => set({ tasks: +v }), study: () => study(() => setUp(back), () => thanks('Alle Aufgaben sind geschafft!', () => setUp(back))), walk: () => stroll(() => setUp(back)), camera: v => { write({ ...n, camera: +v }); setUp(back); }, hunt: () => search(() => setUp(back)), god: () => { location.hash = 'god'; }, wake: () => { write({ ...read(), from: 0, up: night(read(), Date.now())?.to || 0 }); wake(); }, done: () => sleeping(read(), Date.now()) ? sleep() : back === awake ? wake() : back() });
+      ${sleeping(n, clock()) ? '<button data-do="wake">Jetzt aufwecken</button>' : ''}<button class="go" data-do="done">Fertig</button>`,
+    { limit: v => set({ limit: +v }), rest: v => set({ rest: +v }), early: v => set({ early: +v }), late: v => set({ late: +v }), tasks: v => set({ tasks: +v }), study: () => study(() => setUp(back), () => thanks('Alle Aufgaben sind geschafft!', () => setUp(back))), walk: () => stroll(() => setUp(back)), camera: v => { write({ ...n, camera: +v }); setUp(back); }, hunt: () => search(() => setUp(back)), god: () => { location.hash = 'god'; }, wake: () => { write({ ...read(), from: 0, up: night(read(), clock())?.to || 0 }); wake(); }, done: () => sleeping(read(), clock()) ? sleep() : back === awake ? wake() : back() });
   }
 
   function tick() {
-    const now = Date.now(), dt = Math.max(0, Math.min(2000, now - last)), n = read(), open = !box.hidden, bed = open && box.className === 'night', rest = sleeping(n, now, bed || between());
+    const now = clock(), dt = Math.max(0, Math.min(2000, now - last)), n = read(), open = !box.hidden, bed = open && box.className === 'night', rest = sleeping(n, now, bed || between());
     last = now;
     light.style.opacity = rest ? 0 : dusk(n, now) * 0.5;
     if (rest && open) { if (bed) box.dataset.why === rest.why ? moon() : sleep(); return; }
     if (rest) { if (busy()) return; if (rest.why !== 'nap') audio.scene('musik-traum'); return sleep(); }
     if (bed) return wake();
-    if (box.className === 'ask tired' && open && n.limit && now >= wakesAt(n.seen, n.rest)) return close();   // the question was left alone for a whole nap
-    if (!open && n.gift && !busy() && gift()) return write({ ...n, gift: false });
+    if (!open && n.gift && !busy() && gift()) return write({ ...n, gift: Number(n.gift) - 1 });
     if (open || !(n.limit || n.late) || document.hidden || now - touched > IDLE) return;
     const next = spend(n, now, dt), quiet = !busy();
-    if (quiet && tired(next, between())) { write(next); return offers(next) ? offer() : goToBed(); }
+    if (quiet && tired(next, between())) { write(next); return goToBed(); }
     write(next);
     if (quiet && dusk(next, now) > 0 && now - yawned > 15000) { yawned = now; yawn(); }
   }
-  for (const e of ['pointerdown', 'pointermove', 'keydown']) addEventListener(e, () => { touched = Date.now(); }, true);
+  for (const e of ['pointerdown', 'pointermove', 'keydown']) addEventListener(e, () => { touched = clock(); }, true);
   setInterval(tick, 1000); tick();
-  const set = change => write({ ...read(), limit: read().limit || LIMITS[1], extra: false, from: 0, ...change });
+  const set = change => write({ ...read(), limit: read().limit || LIMITS[1], from: 0, ...change });
   const test = {   // for god mode
-    quit: () => { if (box.hidden) return; write({ ...read(), limit: 0, from: 0, early: 0, late: 0 }); box.innerHTML = ''; close(); },
-    dusk: () => set({ played: (read().limit || LIMITS[1]) * MIN - DUSK / 4, seen: Date.now() }),
-    tired: () => { set({ seen: Date.now() }); offer(); },
+    quit: () => { shift = 0; if (box.hidden) return; write({ ...read(), limit: 0, seen: 0, from: 0, early: 0, late: 0 }); box.innerHTML = ''; close(); },
+    dusk: () => set({ played: (read().limit || LIMITS[1]) * MIN - DUSK / 4, seen: clock() }),
     sleep: () => { set({}); goToBed(); },
-    dark: () => { write({ ...read(), early: 0, late: new Date().getHours(), up: 0 }); awake(); },
-    early: () => { write({ ...read(), early: new Date().getHours() + 1, late: 0, up: 0 }); sleep(); },
+    dark: () => { shift = at(Date.now(), 22) - Date.now(); write({ ...read(), late: read().late || 20, up: 0 }); sleep(); },   // as if it was that late
+    early: () => { shift = at(Date.now(), 5) - Date.now(); write({ ...read(), early: read().early || MORNING, up: 0 }); sleep(); },
     wake: () => { write({ ...read(), limit: 0, from: 0, early: 0, late: 0 }); wake(); },
     study: order => study(close, () => thanks('Alle Aufgaben sind geschafft!', close), order),
-    walk: () => stroll(close), hunt: () => search(close), gift: () => write({ ...read(), gift: true }),
+    walk: () => stroll(close), hunt: () => search(close),
   };
-  return { parents: () => parents(close), treat: () => write({ ...read(), gift: true }), school, games, test };
+  return { parents: () => parents(close), treat: () => write(given(read())), school, games, test };
 }

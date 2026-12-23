@@ -15,7 +15,7 @@ const LABEL = { rewind: 'Krebs', attic: 'Baumhöhle mit Wunschstein', special: '
 const WAYS = [0, 1].flatMap(v => STAGES.map((_, i) => STAGES.slice(0, i + 1).map(q => (q[v] || q[0]).id).join())).filter((w, i, all) => all.indexOf(w) === i);
 const wayName = w => { const ids = w.split(','); return part(ids.at(-1)).name + (ids.includes('pocket') && ids.at(-1) !== 'pocket' ? ' (mit Baumhaus)' : ''); };
 
-// game: { level(), jump(log), change(fn), win(), crash(), map(), kind(k), card(id), nap() } supplied by main.js
+// game: { level(), jump(log), change(fn), win(), crash(), map(), kind(k), card(id), nap(), gift(), duo(mode), alone() } supplied by main.js
 // The panel lies above everything. A button at the top opens it, every action closes it.
 export function createGod(box, game) {
   const pick = (id, name, list) => `<div class="row"><label for="god-${id}">${name}</label><select id="god-${id}"><option value="">Wähle</option>${list.map(([v, text]) => `<option value="${v}">${text}</option>`).join('')}</select></div>`;
@@ -30,9 +30,9 @@ export function createGod(box, game) {
     <div class="row"><label><input id="god-cards" type="checkbox" checked> Passende Sticker</label><label><input id="god-safe" type="checkbox"> Nie Pause</label></div>
     ${buttons({ win: 'Gewinnen', crash: 'Pause', again: 'Neues Feld', energy: 'Alle Helfer voll', cool: 'Trubel 0', hot: 'Trubel 90', map: 'Karte', book: 'Alle Rätsel' })}
     <h3>Nickerchen</h3>
-    ${buttons({ dusk: 'Abendlicht', tired: 'Müde: Frage', sleep: 'Einschlafen', dark: 'Abends dunkel', early: 'Zu früh', wake: 'Aufwachen' })}
+    ${buttons({ dusk: 'Abendlicht', sleep: 'Einschlafen', dark: 'Abends dunkel', early: 'Zu früh', wake: 'Aufwachen' })}
     <h3>Lernen und bewegen</h3>
-    ${buttons({ ...GAMES, walk: 'Gassi gehen', hunt: 'Farben suchen', gift: 'Flitzer geschenkt' })}
+    ${buttons({ ...GAMES, walk: 'Gassi gehen', hunt: 'Farben suchen', gift: 'Flitzer aufs Feld' })}
     <h3>Zu zweit</h3>
     ${buttons({ together: 'Zusammen', against: 'Gegeneinander' })}
     ${buttons({ close: 'Schließen', leave: 'Testmodus verlassen' })}`;
@@ -55,10 +55,11 @@ export function createGod(box, game) {
     hot: () => game.change(s => { s.heat = 90; }),
     book: () => { location.hash = 'god-puzzles'; },
     together: () => game.duo('together'), against: () => game.duo('against'),
+    gift: game.gift,
     leave: () => { location.hash = ''; },
   };
   const study = kind => () => game.nap().study(Array(kind === 'write' ? 8 : 5).fill(kind));   // 8: every word once
-  const run = fn => { box.hidden = true; game.nap().quit(); fn(); };
+  const run = fn => { box.hidden = true; game.nap().quit(); game.alone(); fn(); };
   box.addEventListener('click', e => {
     const id = e.target.closest('[data-god]')?.dataset.god;
     if (id === 'close') box.hidden = true;
