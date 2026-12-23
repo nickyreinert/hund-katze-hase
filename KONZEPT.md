@@ -1,6 +1,6 @@
 # Pfotentrubel: Konzept
 
-Ein Match-3-Spiel für Kinder ab etwa 7 Jahren, die gerade lesen lernen. Gleiche Regeln und gleiche Tiefe wie das Hauptspiel auf `main`, aber eine eigene Welt.
+Ein Match-3-Spiel für Kinder ab etwa 7 Jahren, die gerade lesen lernen. Gleiche Regeln und gleiche Tiefe wie das Hauptspiel Disk Fever, aber eine eigene Welt.
 
 **Geschichte:** Heute Abend ist Tierfest auf dem Festhügel. Hunde, Katzen und Kaninchen wollen hin. Der Weg führt durch zehn Orte, und überall ist Trubel. Unterwegs sitzen Frechdachse auf dem Weg. Wer sie zum Lachen bringt, darf vorbei. Am Ende wartet Rabatz, der Waschbär. Er macht so viel Krach, weil er dachte, dass er nicht eingeladen ist.
 
@@ -120,7 +120,7 @@ Der Boss hat keine Lebenspunkte, sondern schlechte Laune. Alles, was losläuft, 
 
 ## Schwierigkeit
 
-Ausgangspunkt sind die Zahlen von `main`. Hier wird in `js/levels.js` weniger Trubel verteilt (`GENTLE`), und jede Pause hilft stärker (`RELIEF`). Es gibt fünf Herzen statt drei. Kletten kommen später dazu, damit nicht Schlag auf Schlag etwas Neues kommt.
+Ausgangspunkt sind die Zahlen von Disk Fever. Hier wird in `js/levels.js` weniger Trubel verteilt (`GENTLE`), und jede Pause hilft stärker (`RELIEF`). Es gibt fünf Herzen statt drei. Kletten kommen später dazu, damit nicht Schlag auf Schlag etwas Neues kommt.
 
 `node test/human.js` misst zwei Spieler: den normalen und ein jüngeres Kind, das nur zwei Möglichkeiten pro Zug sieht und selten an Helfer denkt. Ziel: die ersten 20 Level fast immer beim ersten Mal, später im Schnitt höchstens 2 Versuche, bei Frechdachsen höchstens 2,5.
 
@@ -134,6 +134,6 @@ Alle Klänge stehen in einer Tabelle (`js/sounds.js`). Echte Dateien kommen nach
 
 ## Pflege
 
-Regeln, Dateinamen, ids und die Schlüssel in `FROM` sind dieselben wie auf `main`. Regelkorrekturen lassen sich darum mit `git merge main` übernehmen. Anders sind nur Texte, Bilder, Klänge, Farben und Zahlen für die Schwierigkeit. `test/deutsch.js` sammelt alle Texte aus den Modulen und meldet englische Wörter und Computerwörter.
+Regeln, Dateinamen, ids und die Schlüssel in `FROM` sind dieselben wie in Disk Fever. Regelkorrekturen lassen sich darum mit `git merge` übernehmen, siehe README. Anders sind nur Texte, Bilder, Klänge, Farben und Zahlen für die Schwierigkeit. `test/deutsch.js` sammelt alle Texte aus den Modulen und meldet englische Wörter und Computerwörter.
 
 Eigene Speicherplätze (`pfotentrubel.*`), eigener Cache (`pfotentrubel-*`) und eigene Spielstand-Codes (`PFOTEN1.`): Die beiden Spiele können sich nie überschreiben.

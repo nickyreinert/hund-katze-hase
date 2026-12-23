@@ -1,6 +1,6 @@
 # Pfotentrubel
 
-A match-3 game in German for children from about 7: dogs, cats and rabbits walk to an animal party. This branch (`tiere`) is a sister of Disk Fever on `main` with the same rules, but its own world. The concept and the full mapping are in [KONZEPT.md](KONZEPT.md) (German).
+A match-3 game in German for children from about 7: dogs, cats and rabbits walk to an animal party. Play it at https://hkh.nickyreinert.de. It is a sister of [Disk Fever](https://github.com/nickyreinert/diskfever) with the same rules, but its own world. The concept and the full mapping are in [KONZEPT.md](KONZEPT.md) (German).
 
 Plain JavaScript modules, no build step, no dependencies. The game is saved in the browser and works offline. It collects no data and links to nothing.
 
@@ -14,9 +14,9 @@ Then open http://localhost:8000. Opening `index.html` directly does not work, be
 
 `#daily` level of the day, `#puzzles` puzzle book, `#god` test mode with any level, `#god-puzzles` puzzle book with everything open.
 
-## Rules from main
+## Rules from Disk Fever
 
-File names, ids and `FROM` keys are the same as on `main`, so `git merge main` brings rule fixes over. What differs: texts, pictures, sounds, colours, `GENTLE`, `RELIEF` and `BACKUPS`. Code names such as `heat`, `FAN` or `boss` are the ones from `main`; KONZEPT.md says what they are here.
+File names, ids and `FROM` keys are the same as in Disk Fever, so `git fetch https://github.com/nickyreinert/diskfever main && git merge FETCH_HEAD` brings rule fixes over. Keep the own `CNAME`. What differs: texts, pictures, sounds, colours, `GENTLE`, `RELIEF` and `BACKUPS`. Code names such as `heat`, `FAN` or `boss` are the ones from Disk Fever; KONZEPT.md says what they are here.
 
 ## Saves
 
