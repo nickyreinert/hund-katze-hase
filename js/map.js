@@ -12,12 +12,12 @@ export const EXTRA = 40, TRADE = 60, CHARGE = 8;   // chips of an overclocked no
 
 // tilt: how much harder (1) or easier (-1) a level is, see build() in levels.js. The kinds below only exist where traces split.
 export const KINDS = {
-  normal: { name: 'Weg', text: 'Ein Level wie immer.' },
-  hot: { name: 'Steiler Weg', text: 'Schwerer. Dafür bekommst du mehr.', tilt: 1 },
-  cool: { name: 'Schattenweg', text: 'Leichter. Dafür bekommst du weniger.', tilt: -1 },
-  repair: { name: 'Kuschelecke', text: 'Danach hast du ein Herz mehr.' },
-  trader: { name: 'Tauschmaus', text: 'Sie tauscht Sterne gegen Sachen.' },
-  mystery: { name: 'Überraschung', text: 'Leicht oder schwer? Schau nach!' },
+  normal: { name: 'Weg', short: 'Normal', text: 'Ein Level wie immer.' },
+  hot: { name: 'Steiler Weg', short: 'Schwer', text: 'Schwerer. Dafür bekommst du mehr.', tilt: 1 },
+  cool: { name: 'Schattenweg', short: 'Leicht', text: 'Leichter. Dafür bekommst du weniger.', tilt: -1 },
+  repair: { name: 'Kuschelecke', short: 'Ein Herz', text: 'Danach hast du ein Herz mehr.' },
+  trader: { name: 'Tauschmaus', short: 'Tauschen', text: 'Sie tauscht Sterne gegen Sachen.' },
+  mystery: { name: 'Überraschung', short: 'Geheim', text: 'Leicht oder schwer? Schau nach!' },
 };
 const GIFTS = ['cards', 'chips', 'charge', 'fix'];   // what a mystery node can hold
 

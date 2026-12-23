@@ -56,7 +56,7 @@ export function createAtlas(over, game) {
   // ---------- Details ----------
   const seen = first => first < state().p.level || (first === state().p.level && state().settled);
   const tag = (art, text) => { const hidden = art && NEWS.some(([first, , c]) => c === art && !seen(first)); return `<span ${hidden ? 'class="secret"' : ''}>${art ? pic(art) : ''}${hidden ? 'Etwas Neues' : text}</span>`; };
-  const newsList = a => { const list = news(a); return list.length ? `<b>Neu hier</b>${list.map(([first, name, art]) => `<span ${seen(first) ? '' : 'class="secret"'}>${pic(art)}${seen(first) ? name : '?'}</span>`).join('')}` : ''; };
+  const newsList = a => { const list = news(a).filter(([first]) => seen(first)); return list.length ? `<b>Neu hier</b>${list.map(([, name, art]) => `<span>${pic(art)}${name}</span>`).join('')}` : ''; };
   function rewards(node, n, p) {
     if (node.kind === 'boss') return ['Ein Sticker', 'alle Herzen', ...(n < 100 ? ['ein Stickerplatz'] : [])];
     if (node.kind === 'bonus') return ['Ein Sticker'];
@@ -88,7 +88,14 @@ export function createAtlas(over, game) {
     const { p, seed, log, settled } = state(), box = $('.info'), { n, k } = marked || {}, open = choices(seed, log, p.level), next = n === p.level && open.includes(k);
     const last = p.level > 1 && stepAt(seed, p.level - 1).nodes[here(p.level - 1)], gain = log.findLast(e => 'win' in e);
     const got = look || last?.kind !== 'mystery' ? '' : `In der Überraschung war: ${gain.fix ? 'ein Herz' : gain.trainer ? 'ein Wunschstein' : gain.charge ? 'eine Knochentüte' : last.gift === 'cards' ? 'mehr Sticker' : 'Holz'}! `;
-    if (!marked) {
+    const split = open.length > 1 && !settled && !look && page === sectorOf(p.level), ahead = !!marked && n === p.level && next && !settled && !look;
+    if (split && (!marked || ahead) || ahead) {   // what to do now, in a few large words. Everything else can wait
+      const node = marked && stepAt(seed, n).nodes[k], boss = node?.kind === 'boss' && bossOf(seed, page), what = node && facts(node, n, p);
+      const goal = !node ? 'Tippe auf ein Feld!' : boss ? `Bring ${boss.name} zum Lachen!` : node.kind === 'bonus' ? 'Ein Pausenspiel! Hier kann nichts schiefgehen.' : `Dein Ziel: ${what[0][1]}`;
+      box.innerHTML = `${n === MAP_FROM && !split ? '<h3>Das ist unser Weg zum Fest!</h3>' : `<h3>${split ? 'Welchen Weg gehen wir?' : `${pic(boss ? bossArt(boss.face) : nodeArt[node.kind])}Level ${n}`}</h3>`}
+        ${split ? `<div class="paths">${open.map(q => { const { kind } = stepAt(seed, p.level).nodes[q]; return `<button data-do="mark" data-id="${p.level},${q}" aria-pressed="${ahead && k === q}">${pic(nodeArt[kind])}<b>${KINDS[kind].short}</b></button>`; }).join('')}</div>` : ''}
+        <p class="do">${goal}</p>${what ? `<p>${got}Dafür gibt es: ${rewards(node, n, p).join(', ')}.</p>` : got ? `<p>${got}</p>` : ''}`;
+    } else if (!marked) {
       box.innerHTML = look || page !== sectorOf(p.level) ? `<p>${PLACES[placeOf(page)]}</p>` : log.some(e => 'node' in e) ? `<p>${got}Such dir deinen Weg aus.</p>` : game.note('Hier teilt sich der Weg! Tippe ein Feld an. Dann tippe auf Los!');
       box.innerHTML += `<ul class="legend">${['hot', 'cool', 'repair', 'trader', 'mystery'].map(q => `<li>${pic(nodeArt[q])}${KINDS[q].name}</li>`).join('')}</ul>`;
     } else {
@@ -127,7 +134,7 @@ export function createAtlas(over, game) {
     return c.getContext('2d');
   }
   function drawArea() {
-    const { p, seed, log, settled } = state(), { steps, w, h } = layout, way = route(seed, log), first = steps[0].n, g = canvas(w, h), look = theme(page);
+    const { p, seed, log, settled } = state(), { steps, w, h } = layout, way = route(seed, log), first = steps[0].n, g = canvas(w, h);
     const lines = steps[0].nodes.map((_, k) => ({ from: entry(), to: at(first, k), rank: way[first - 1] === k && first < p.level + settled ? 2 : reachable(first).includes(k) && (!marked || marked.n !== first || marked.k === k) ? 1 : 0 }));
     steps.slice(0, -1).forEach(s => s.links.forEach(([a, b]) => {
       const done = way[s.n - 1] === a && way[s.n] === b && s.n + 1 < p.level + settled, from = s.n + 1 === p.level ? here(s.n) === a : reachable(s.n).includes(a) && (s.n > p.level || settled || marked?.n !== p.level || marked.k === a);
@@ -136,11 +143,12 @@ export function createAtlas(over, game) {
     const near = (x, y, r) => x * 2 > 44 + r * 2 && !steps.some(s => s.nodes.some((_, k) => { const [u, v] = at(s.n, k); return Math.abs(u / 2 - x) < r + 15 && Math.abs(v / 2 - y) < r + 11; }))
       && !lines.some(({ from: [a, b], to: [u, v] }) => [0.15, 0.3, 0.5, 0.7, 0.85].some(t => Math.abs((a + (u - a) * bend(t)) / 2 - x) < r + 4 && Math.abs((b + (v - b) * t) / 2 - y) < r + 4));
     meadow(g, w / 2, h / 2, placeOf(page), page * 7, near);
-    for (const { from, to, rank } of lines.sort((a, b) => a.rank - b.rank)) line(g, from, to, [look.line, '#f2cf96', '#ffffff'][rank], rank ? 3 : 2, rank ? undefined : look.floor[0], bend);
+    for (const { from, to, rank } of lines.sort((a, b) => a.rank - b.rank)) { g.globalAlpha = rank ? 1 : 0.3; line(g, from, to, ['#f2cf96', '#f2cf96', '#ffffff'][rank], rank ? 3 : 2, undefined, bend); }
+    g.globalAlpha = 1;
     for (const b of all('.node')) {
       const n = +b.dataset.n, k = +b.dataset.k, [x, y] = at(n, k), done = n < p.level + settled && here(n) === k, next = n === p.level && !settled && reachable(n).includes(k), shut = !done && !next && !reachable(n).includes(k);
       g.globalAlpha = shut ? 0.35 : 1; g.drawImage(sockets[placeOf(page)], Math.round((x - SOCKET_W) / 2), Math.round((y - SOCKET_H) / 2)); g.globalAlpha = 1;
-      b.className = `node ${b.classList.contains('veiled') ? 'veiled ' : ''}${done ? 'done' : next && page === sectorOf(p.level) ? 'open' : n < p.level && !done ? 'missed' : shut ? 'shut' : ''}`;
+      b.className = `node ${b.classList.contains('veiled') ? 'veiled ' : ''}${done ? 'done' : next && page === sectorOf(p.level) ? 'open' : n < p.level && !done ? 'missed' : shut ? 'shut' : n > p.level ? 'later-on' : ''}`;
       b.setAttribute('aria-pressed', marked?.n === n && marked.k === k);
       b.style.left = `${x}px`; b.style.top = `${y}px`;
     }

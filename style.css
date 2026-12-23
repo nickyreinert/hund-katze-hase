@@ -571,3 +571,18 @@ dd { margin: 0; text-align: right; color: var(--accent); }
   #duo .half[data-k="0"] { order: 0; }
   #duo .half[data-k="1"] { rotate: none; }
 }
+/* The map says what to do now: the next node shines, everything after it is pale. */
+.map .later-on img { opacity: .45; }
+.map .node.open { z-index: 1; scale: 1.15; }
+.map .node.open::before { border: 5px solid #ffd447; background: #fff8d9b0; z-index: -1; }
+.map .node.open[aria-pressed=true]::before { border-color: #c8263c; }
+.map .paths { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
+.map .paths button { display: grid; justify-items: center; gap: 2px; padding: 6px 2px; font-size: 19px; line-height: 1; }
+.map .paths img { width: 36px; height: 36px; }
+.map .paths [aria-pressed=true] { border-color: #c8263c; background: #ffe9e2; }
+.map .do { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 22px; font-weight: 700; }
+.map .do span { display: inline-flex; align-items: center; gap: 6px; }
+.map .do img { width: 32px; height: 32px; }
+.map .info:has(.paths) { height: 206px; }
+@media (max-width: 360px) { .map .info:has(.paths) { height: 218px; } .map .do { font-size: 19px; } .map .do img { width: 26px; height: 26px; } }
+@media (min-width: 880px), (min-aspect-ratio: 1/1) { .map .info:has(.paths) { height: auto; } }

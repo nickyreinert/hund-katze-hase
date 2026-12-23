@@ -858,6 +858,15 @@ addEventListener('pointerdown', () => tapped(true), true);
 addEventListener('keydown', () => tapped(false), true);
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); install = e; if ($('over').querySelector('[data-do=code]')) title(); });
 if (self === top && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { /* works without offline mode */ });
+// An installed game stays open in the background for days. Coming back to it looks for a new version, and every move is saved already.
+{
+  const stamp = () => fetch('./', { method: 'HEAD', cache: 'no-cache' }).then(r => r.headers.get('etag')).catch(() => null), first = stamp();
+  document.addEventListener('visibilitychange', async () => {
+    if (document.hidden) return;
+    const [was, now] = await Promise.all([first, stamp()]);
+    if (was && now && was !== now && !busy && !duo.open && $('nap').hidden) location.reload();
+  });
+}
 
 // ---------- God mode ----------
 addEventListener('hashchange', () => { if ((location.hash === '#god') !== GOD || (location.hash === '#daily') !== DAILY || BOOK || location.hash.endsWith('puzzles')) location.reload(); });
