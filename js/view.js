@@ -1,5 +1,5 @@
 // Board canvas: tiles, animations, particles. Logical resolution 208×208.
-import { DISK, JOY, TAPE, MOUSE, MONITOR, MODEM, RAM, PRINTER, LASER, PAGER, TEE, STAMP, W, N, VIRUS, MAGNET, TERM, MAIL, CD, FAN, STONE, CHANNEL, BUNDLE_COOL, PIPE_COOL, FINALE, force, lanes, landing, canDrop, linkUp, cableCells, tray, blocked, trialLeft } from './engine.js';
+import { DISK, JOY, TAPE, MOUSE, MONITOR, MODEM, RAM, PRINTER, LASER, PAGER, TEE, STAMP, W, N, VIRUS, MAGNET, TERM, MAIL, CD, FAN, STONE, CHANNEL, BUNDLE_COOL, PIPE_COOL, FINALE, force, lanes, landing, canDrop, linkUp, cableCells, tray, blocked, trialLeft, width } from './engine.js';
 import { createTable } from './table.js';
 import { createBooms } from './boom.js';
 import { createDuel } from './duel.js';
@@ -17,14 +17,14 @@ export const buzz = (opts, pattern) => canBuzz && opts.vibrate && navigator.vibr
 
 // Abilities of matched tiles: sound, and a short text where the tile leaves something behind.
 const SOUND = { [MOUSE]: 'click', [MONITOR]: 'tube', [MODEM]: 'dial', [RAM]: 'memory', [PRINTER]: 'print', [LASER]: 'laser', [PAGER]: 'beep', [TEE]: 'snap', [STAMP]: 'stamp' };
-const GIFT = { [MOUSE]: () => 'Freier Hüpfer!', [RAM]: () => 'Doppelt!', [PAGER]: () => 'Psst!', [LASER]: d => d.n && `+${d.n} Knochen` };
+const GIFT = { [JOY]: () => 'Ich auch!', [MOUSE]: () => 'Freier Hüpfer!', [RAM]: () => 'Doppelt!', [PAGER]: () => 'Psst!', [LASER]: d => d.n && `+${d.n} Knochen` };
 
 // covered: a full screen menu hides the board, so there is nothing to draw.
 export function createView(canvas, audio, opts, covered) {
   const g = canvas.getContext('2d');
   const sprites = new Map();   // tile id -> display position
   let S = null, parts = [], floats = [], beams = [], shake = 0, k = 1, last = 0, lines = [0, 0];   // lines: tiles cleared on each ISDN channel in the last move
-  const ui = { sel: -1, cursor: -1, hint: null, aim: false, look: null, ghost: -1, best: null, mark: false, drag: null };   // mark, drag: mini-games
+  const ui = { sel: -1, cursor: -1, hint: null, aim: false, look: null, ghost: -1, goal: -1, best: null, mark: false, drag: null };   // mark, drag: mini-games
   const table = createTable(g, ui, calm), booms = createBooms(g, CELL, W, calm);
   const duel = createDuel(canvas, document.getElementById('goals'), calm, () => speed());
   // Calm on purpose, for people with epilepsy: the board never flashes and hardly moves, nothing blinks faster than once a second. node tools/ruhe.cjs measures it.
@@ -40,6 +40,7 @@ export function createView(canvas, audio, opts, covered) {
 
   function show(state) {   // adopt without animation
     S = state; lines = [0, 0]; sprites.clear();
+    canvas.parentElement.classList.toggle('small', !!S.grid[0]?.out);
     S.grid.forEach((c, i) => c && sprites.set(c.id, { x: px(i), y: py(i), z: 1 }));
   }
   function burst(i, t, n = 7, [x, y] = [px(i) + 13, py(i) + 13]) {
@@ -49,7 +50,7 @@ export function createView(canvas, audio, opts, covered) {
       parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 45, s: 1 + Math.random() * 3 | 0, c: COLOUR[t], life: 0.35 + Math.random() * 0.4 });
     }
   }
-  const say = (text, x, y, c = '#fff8e6', size = 16) => floats.push({ text, x, y, c, size, life: 1 });
+  const say = (text, x, y, c = '#fff8e6', size = 16) => floats.push({ text, x, y, c, size: S.grid[0]?.out ? size * 0.75 : size, life: 1 });   // a small board is shown larger
 
   function tween(ms, ease, items) {
     return new Promise(done => {
@@ -74,6 +75,13 @@ export function createView(canvas, audio, opts, covered) {
   // Runners: each one hops on the spot, runs to the near edge, turns around and runs to the other end. A tile goes when a runner gets there, and a special tile on the way starts at that moment.
   const READY = 320, STEP = 90, GONE = 160;   // ms: hop before the start, one cell, a tile that goes
   let runners = [];
+  // Where a cleared tile is counted: at a goal that collects its kind, or pillows at the bar of trouble.
+  const countedAt = t => { const n = S.goals.findIndex(g => g.k === 'collect' && g.t === t); return n >= 0 ? `#goals > :nth-child(${n + 1}) img` : t === FAN && S.heat > 0 && !S.boss ? '#heat ol' : ''; };
+  function carry(gone) {
+    const to = new Map();
+    for (const { i, t } of gone) { const at = countedAt(t); if (at) to.set(at, [...(to.get(at) || []), { i, art: tiles[t] }]); }
+    for (const [at, shots] of to) duel.collect(shots, () => document.querySelector(at));
+  }
   async function race(q) {
     const at = new Map(), reach = (i, t) => { if (!(at.get(i) <= t)) at.set(i, t); }, runs = [], starts = new Map();
     for (const b of q.blasts) {
@@ -100,7 +108,7 @@ export function createView(canvas, audio, opts, covered) {
           const gone = own.has(c.i) ? runs.find(o => o.b.i === c.i).t0 : at.get(c.i) || 0, sp = sprites.get(S.grid[c.i]?.id);
           if (t < gone) continue;
           if (c.t !== 'lock' && sp) sp.z = own.has(c.i) ? 0 : Math.max(0, 1 - (t - gone) / GONE);
-          if (!burstAt.has(c)) { burstAt.add(c); burst(c.i, c.t, q.gone.length > 24 ? 4 : 7); }
+          if (!burstAt.has(c)) { burstAt.add(c); burst(c.i, c.t, q.gone.length > 24 ? 4 : 7); if (burstAt.size < 20) carry([c]); }
           if (t >= gone + GONE) left.delete(c);
         }
         t < full ? requestAnimationFrame(frame) : done();
@@ -121,7 +129,7 @@ export function createView(canvas, audio, opts, covered) {
         beams.push({ ...b, life: 1 });
         booms.add(b, power, late);
       });
-      if (!raced) booms.run(q.gone);
+      if (!raced) { booms.run(q.gone.filter(c => prog || !countedAt(c.t))); if (!prog) carry(q.gone); }
       if (q.blasts.length) {
         if (!raced) nudge(5 + power * 1.5);
         if (power > 2) { if (!prog) say(booms.word(), SIZE / 2, SIZE / 2 - 24, '#ffd447', 20 + power * 3); }
@@ -402,7 +410,7 @@ export function createView(canvas, audio, opts, covered) {
     const crowded = S.grid.filter(c => c?.s === 'bomb').length > 4;
     S.grid.forEach((c, i) => {
       const sp = c && sprites.get(c.id);
-      if (!sp || sp.z <= 0) return;
+      if (!sp || sp.z <= 0 || c.out) return;
       if (sp.kx || sp.ky) { const slow = Math.exp(-dt * 11); sp.kx = Math.abs(sp.kx) < 0.2 ? 0 : sp.kx * slow; sp.ky = Math.abs(sp.ky) < 0.2 ? 0 : sp.ky * slow; }
       let x = Math.round(sp.x + (sp.kx || 0)) + 1, y = Math.round(sp.y + (sp.ky || 0)) + 1;
       if (c.t === VIRUS && !calm.matches) y += Math.round(Math.sin(now / 220 + i));
@@ -428,11 +436,17 @@ export function createView(canvas, audio, opts, covered) {
     if (S.mail) letterTray();
     if (S.isdn) channels();
     for (const i of S.popups || []) g.drawImage(popup, px(i), py(i));
+    if (S.stack && ui.goal >= 0) {   // first time: the piece belongs here
+      const w = width(S.stack.piece) * CELL;
+      g.fillStyle = `rgba(255,228,120,${0.45 + 0.12 * Math.sin(now / 500)})`; g.fillRect(px(ui.goal), 0, w, SIZE);
+      g.strokeStyle = '#e09a1a'; g.lineWidth = 2; g.strokeRect(px(ui.goal) + 1, 1, w - 2, SIZE - 2);
+    }
     if (S.stack && canDrop(S, ui.ghost)) landing(S, ui.ghost).forEach((i, n) => {
       g.fillStyle = 'rgba(255,255,255,.45)'; g.fillRect(px(i), 0, CELL, SIZE);
       g.globalAlpha = 0.65; g.drawImage(tiles[S.stack.piece.t[n]], px(i) + 1, py(i) + 1); g.globalAlpha = 1;
       bracket(i, '#8df1fb', 0);
     });
+    if (S.stack && ui.ghost >= 0) S.stack.piece.cells.forEach(([a, b], n) => g.drawImage(tiles[S.stack.piece.t[n]], px(ui.ghost + a) + 1, py(b * W) + 1));   // the piece waits at the top
     if (ui.look) {   // Bello points at tiles: dim everything else
       g.fillStyle = 'rgba(58,36,24,.66)';
       for (let i = 0; i < N; i++) if (!ui.look.includes(i)) g.fillRect(px(i), py(i), CELL, CELL);
@@ -460,7 +474,7 @@ export function createView(canvas, audio, opts, covered) {
     for (const f of floats) {
       f.life -= dt * 1.1; f.y -= dt * 18;
       g.font = `${f.size + 4}px Fredoka, sans-serif`; g.lineWidth = 4; g.lineJoin = 'round'; g.strokeStyle = '#3a2418';
-      const half = g.measureText(f.text).width / 2 + 2, x = Math.max(half, Math.min(SIZE - half, f.x));
+      const half = g.measureText(f.text).width / 2 + 2 + (S.grid[0]?.out ? CELL : 0), x = Math.max(half, Math.min(SIZE - half, f.x));
       const y = Math.max(f.size, f.y);
       g.strokeText(f.text, x, y); g.fillStyle = f.c; g.fillText(f.text, x, y);
     }
@@ -474,7 +488,8 @@ export function createView(canvas, audio, opts, covered) {
   const PX_ = 24;
   requestAnimationFrame(draw);
   const pointAt = e => { const r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * SIZE, y: (e.clientY - r.top) / r.height * SIZE }; };
-  const cellAt = e => {
+  const cellAt = e => { const i = spotAt(e); return S.grid[i]?.out ? -1 : i; };
+  const spotAt = e => {
     if (S.mini) { const { x, y } = pointAt(e); return table.spotAt(S.mini, x, y); }
     const r = canvas.getBoundingClientRect(), cx = Math.floor((e.clientX - r.left) / r.width * W), cy = Math.floor((e.clientY - r.top) / r.height * W);
     return cx >= 0 && cy >= 0 && cx < W && cy < W ? cy * W + cx : -1;

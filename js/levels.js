@@ -1,5 +1,5 @@
 // Level generator: same number + same seed = same level.
-import { CALM_VIRUS, NEW, KIN, MOUSE, MONITOR, MODEM, RAM, PRINTER, LASER, PAGER, TEE, STAMP, N, W, DISK, CHIP, JOY, TAPE, FAN, BAT, VIRUS, MAGNET, TERM, MAIL, CD, FINALE, newTile, settle, aimVirus, nextIntent, pick, rnd, count, groups, clusters, newPiece, FROM, ATTACKS, MAX_ENERGY, active, lettersFit, openPopup, layPipe } from './engine.js';
+import { CALM_VIRUS, NEW, KIN, MOUSE, MONITOR, MODEM, RAM, PRINTER, LASER, PAGER, TEE, STAMP, N, W, DISK, CHIP, JOY, TAPE, FAN, BAT, VIRUS, MAGNET, TERM, MAIL, CD, STONE, FINALE, newTile, settle, aimVirus, nextIntent, pick, rnd, count, groups, clusters, newPiece, FROM, ATTACKS, MAX_ENERGY, active, lettersFit, openPopup, layPipe } from './engine.js';
 import { generate } from './puzzle.js';
 import { MINIS } from './minis.js';
 import { WORLDS } from './worlds.js';
@@ -40,8 +40,12 @@ export function world(n) {   // tiles next to the fans. After the last world eve
 }
 export const kinds = n => {   // normal types on the board, never more than six
   const [a, b, c, d, e] = isBonus(n) ? WORLDS[0].tiles : world(n);
-  return [a, b, c, d, ...(n >= FROM.heat && !isBonus(n) ? [FAN] : []), ...(n >= FROM.tools && !isBonus(n) ? [e] : [])];
+  return [a, b, c, d, ...(n >= FROM.heat && !isBonus(n) ? [FAN] : []), ...(n >= FROM.tools && !isBonus(n) ? [e] : [])].filter(t => t !== CHIP || !small(n) || n < FROM.heat);   // the pillows take the place of the wood at first
 };
+// The first levels have a small board: six by six, a ring of fixed tiles around it that nobody sees.
+export const GROWN = 15;   // from here on the board is large and wood is back
+export const small = n => n < GROWN && !isBonus(n);
+const outside = i => [0, W - 1].includes(i % W) || i < W || i >= N - W;
 const WILD = 0.03;   // share of T-pieces among new tiles
 const virusTurn = n => (n - FROM.virus) % 3 === 0;   // viruses only every third level, so never several in a row
 const isFirst = n => Object.values(FROM).includes(n);   // something is new here
@@ -95,6 +99,7 @@ export function build(n, seed, cards, built = [], { seed: plan = seed, tilt = 0 
   }
   for (let i = 0; i < N; i++) S.grid[i] = newTile(S);
   for (let g; (g = groups(S.grid)).length;) for (const r of g) S.grid[r.cells[1]] = newTile(S);
+  if (small(n)) S.grid = S.grid.map((c, i) => outside(i) ? { id: c.id, t: STONE, out: 1 } : c);
 
   const parts = mix(D, n), has = k => parts.includes(k), flat = (n >= FROM.mail && wave(n) > 2) || ['mail', 'flip', 'popup', 'pipe'].some(has);   // too much to read on two layers
   // Where new tiles come from: sideways and from behind each have a first level, from any side after that
@@ -125,7 +130,7 @@ export function build(n, seed, cards, built = [], { seed: plan = seed, tilt = 0 
     const rank = sectorOf(n);
     const hp = Math.round(110 + 58 * (rank - 1) + late(n) * 45 + (rank > 10 ? 160 : rank > 8 ? 680 : 0));
     // Each boss knows up to three attacks: always the newest one the player has met, the others at random.
-    const known = Object.keys(ATTACKS).filter(a => ATTACKS[a] <= n && !(a === 'turn' && S.back)), acts = [known.pop()];
+    const known = Object.keys(ATTACKS).filter(a => ATTACKS[a] <= n && !(a === 'turn' && S.back)), acts = known.splice(-1);
     if (rank > 8) acts.push(...known.splice(known.indexOf('drain'), 1));   // the strongest ones go for the tools
     while (acts.length < 3 && known.length) acts.push(...known.splice(Math.floor(rnd(D) * known.length), 1));
     S.boss = { acts, hp, max: hp, rank, weak: pick(D, S.types), name: pick(D, FRONT) + BACK[hash(plan, n, 7) & 7], face: hash(plan, n, 7) & (RAB - 1), plan: nextIntent(S, acts) };

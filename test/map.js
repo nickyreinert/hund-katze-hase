@@ -35,9 +35,9 @@ assert(!('new' in KINDS) && single(MAP_FROM) && !single(FORK_FROM) && !stepAt(3,
 for (let seed = 0; seed < SEEDS; seed += 4) {
   const old = history(61, true, seed), way = route(seed, old);
   assert.deepEqual(way, Array.from({ length: 60 }, (_, i) => stepAt(seed, i + 1).plain));
-  const log = wins(10);   // walk to level 100 at random, looking at the map before each step
+  const log = wins(20);   // walk to level 100 at random, looking at the map before each step
   let S = seed;
-  for (let n = 11; n <= 100; n++) {
+  for (let n = 21; n <= 100; n++) {
     const open = choices(seed, log, n), k = open[(S = (S * 16807 + 7) % 2147483647) % open.length];
     assert(open.length && open.every(q => stepAt(seed, n).nodes[q]));
     assert.deepEqual(ahead(seed, n, open).at(-1), [0], 'every way ends at the boss');
@@ -82,10 +82,10 @@ for (let seed = 0; seed < 60; seed++) for (const n of [6, 11, 14, 22, 36, 48, 59
 // Trader: one deal, only right after his level, paid with points
 {
   let seed = 0;
-  const way = () => { const log = wins(13), k = stepAt(seed, 14).nodes.findIndex(q => q.kind === 'trader'); return [...log, ...(choices(seed, log, 14).includes(k) ? [{ node: k }] : []), { win: 90000 }]; };
-  while (nodeAt(seed, way(), 14).kind !== 'trader') seed++;
+  const way = () => { const log = wins(23), k = stepAt(seed, 24).nodes.findIndex(q => q.kind === 'trader'); return [...log, ...(choices(seed, log, 24).includes(k) ? [{ node: k }] : []), { win: 90000 }]; };
+  while (nodeAt(seed, way(), 24).kind !== 'trader') seed++;
   const log = [...way(), { card: 'fan' }], offers = deals(seed, derive(log));
-  assert(trading(seed, log) && !trading(seed, wins(14)) && offers.map(d => d.id).join() === 'card,charge');
+  assert(trading(seed, log) && !trading(seed, wins(24)) && offers.map(d => d.id).join() === 'card,charge');
   for (const more of [{ pay: 5, charge: 1 }, { node: 0 }, { crash: 1 }, { win: 1 }]) assert(!trading(seed, [...log, more]));
   assert(deals(seed, { ...derive(log), level: 30, built: ['sand'] }).some(d => d.chips === TRADE));
   const after = derive([...log, { pay: 500, card: 'fan' }]);
@@ -94,9 +94,9 @@ for (let seed = 0; seed < 60; seed++) for (const n of [6, 11, 14, 22, 36, 48, 59
 }
 // Falling back to the save point: the choices after it are open again, the ones before stay
 {
-  const seed = 9, log = [...wins(10), { node: 0 }, ...wins(5), { card: 'fan' }, { node: 2 }, { crash: 1 }], back = fallBack([...log, { crash: 1 }, { crash: 1 }]);
-  assert.deepEqual([derive(log).started, derive(back).level, derive(back).started, back.filter(e => 'node' in e)], [true, 16, false, [{ node: 0 }]]);
-  assert.deepEqual(choices(seed, back, 16), choices(seed, wins(15), 16));
+  const seed = 9, log = [...wins(20), { node: 0 }, ...wins(5), { card: 'fan' }, { node: 2 }, { crash: 1 }], back = fallBack([...log, { crash: 1 }, { crash: 1 }]);
+  assert.deepEqual([derive(log).started, derive(back).level, derive(back).started, back.filter(e => 'node' in e)], [true, 26, false, [{ node: 0 }]]);
+  assert.deepEqual(choices(seed, back, 26), choices(seed, wins(25), 26));
 }
 // Save codes
 {

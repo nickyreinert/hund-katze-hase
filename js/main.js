@@ -1,6 +1,6 @@
 // Connects logic, display, sound and storage.
 import * as E from './engine.js';
-import { isBoss, sectorOf, sectorName, hash, source, SECTOR } from './levels.js';
+import { isBonus, isBoss, sectorOf, sectorName, hash, source, SECTOR } from './levels.js';
 import { GROUPS, groupOf, card, offers, levelOf, comboOf } from './cards.js';
 import { derive, aside, fresh, history, played, load, store, toCode, fromCode, FINAL, MAX_SLOTS, BACKUPS, SAVE_POINT, GOD, DAILY, DAILY_FROM, BOOK } from './progress.js';
 import { tiles, stages, locked as lockedArt, headArt, tiltArt, tools as toolArt, sector, boss as bossArt, attackArt, machine, atto, badge, cardArt, closing, team, heart, url, NAME, swaps, minis, popup, rules, programs, icons } from './sprites.js';
@@ -11,7 +11,7 @@ import { make, notes, isMaster, CHAPTER, TWISTS } from './book.js';
 import { createView, buzz, canBuzz } from './view.js';
 import { MINI_NAME } from './minis.js';
 import { createMini, facts, buttons } from './minigame.js';
-import { createGuide, pillows, alarm, FULL_SOON, TILE, HELPER, strangers, meet, tour, WORKSHOP, STICKERS, page, partTour, advice, upcoming } from './guide.js';
+import { createGuide, pillows, alarm, sticker, FULL_SOON, TILE, HELPER, strangers, meet, tour, WORKSHOP, STICKERS, page, partTour, advice, upcoming } from './guide.js';
 import { AWARDS } from './awards.js';
 import { nodeAt, stepAt, reward, spoils, deals, trading, single, KINDS, MAP_FROM, FORK_FROM } from './map.js';
 import { begin, before, startReplay, canReplay, resultKey, record, clean, resultText } from './replay.js';
@@ -85,10 +85,10 @@ function hud(s, chain = 0) {
       const b = s.boss;
       const face = b.face + E.phase(s) * 104729;   // the last boss looks different in each part
       bossPics = bossPics.seed === face ? bossPics : { seed: face, img: bossArt(face) };
-      const part = b.finale ? ` ${E.phase(s) + 1}/${E.FINALE.length}` : '', { act, in: left } = b.plan, [what] = ATTACK[act];
+      const part = b.finale ? ` ${E.phase(s) + 1}/${E.FINALE.length}` : '', { act, in: left } = b.plan, [what] = ATTACK[act] || [];
       return `<div class="boss ${done}">${pic(bossPics.img)}<div><p><span>${b.name}${part}</span><span>${Math.floor((1 - n / b.max) * 100)} %</span></p><div class="life ${b.finale ? 'parts' : ''}"><i style="width:${(1 - n / b.max) * 100}%"></i></div></div>
         <p class="you">${pic(tiles[b.weak])}<span><b>${NAME[b.weak]}</b><br>mag er sehr</span></p>
-        ${s.cheat === 'calm' ? `<p class="foe">${pic(cartridge)}<span><b>Er schläft</b><br>dank Wunschstein</span></p>` : `<p class="foe ${left === 1 ? 'soon' : ''}">${pic(attackArt[act])}<span><b>${what}</b><br>${left === 1 ? 'kommt gleich!' : `in ${left} Zügen`}</span></p>`}</div>`;
+        ${b.acts?.length === 0 ? '' : s.cheat === 'calm' ? `<p class="foe">${pic(cartridge)}<span><b>Er schläft</b><br>dank Wunschstein</span></p>` : `<p class="foe ${left === 1 ? 'soon' : ''}">${pic(attackArt[act])}<span><b>${what}</b><br>${left === 1 ? 'kommt gleich!' : `in ${left} Zügen`}</span></p>`}</div>`;
     }
     const [img, label] = { collect: () => [tiles[g.t], NAME[g.t]], sector: () => [sector[0], 'Pfützen'], virus: () => [tiles[E.VIRUS], 'Kletten'], mail: () => [tiles[E.MAIL], 'Küken ins Nest'], clear: () => [minis.meadow, 'Felder'] }[g.k]();
     return `<div class="${done}">${pic(img)}<span><b>${done ? 'Fertig' : n}</b><br>${label}</span></div>`;
@@ -103,7 +103,7 @@ function hud(s, chain = 0) {
 const slots = () => { $('slots').hidden = progress().level <= E.FROM.cards; };
 function hand() {   // the installed cards, only to read
   const { cards, slots: room, level } = progress(), have = [...new Set(cards)];
-  const li = id => { const c = comboOf(id, cards); return `<li>${pic(cardArt[id])}<b>${card(id).name}, Stufe ${levelOf(cards, id)}</b>${goodFor(id)}<span>${cardText(id, levelOf(cards, id))}</span>${c ? c.on ? `<em class="hit">${c.name}: ${c.text}</em>` : `<em>Passt zu: ${card(c.partner).name}.</em>` : ''}</li>`; };
+  const li = id => { const c = comboOf(id, cards); return `<li>${pic(cardArt[id])}<b>${card(id).name}, Stufe ${levelOf(cards, id)}</b>${goodFor(id)}<span>${cardText(id, levelOf(cards, id))}</span>${c ? c.on ? `<em class="hit">${c.name}: ${c.text}</em>` : !teams(cards) ? '' : `<em>Passt zu: ${card(c.partner).name}.</em>` : ''}</li>`; };
   screen(`<h2>Deine Sticker</h2><p>Sie helfen dir immer, ganz von allein.</p><p>${have.length} von ${room} Plätzen sind voll.${room < MAX_SLOTS ? ` In Level ${sectorOf(level) * SECTOR} gibt es noch einen.` : ''}</p><ul class="cards">${have.map(li).join('')}</ul>
     <div class="bar"><button class="go" data-do="back">Zurück</button></div>`, { back: () => { close(); rest(); } });
 }
@@ -112,7 +112,10 @@ const cardText = (id, n) => {
   const also = Object.keys(E.NEW).filter(k => card(id).tile !== undefined && E.KIN[E.NEW[k]] === card(id).tile && progress().level >= E.FROM[k]).map(k => NAME[E.NEW[k]]);
   return card(id).text(n) + (also.length ? ` Auch: ${also.join(' und ')}.` : '');
 };
-const say = text => { $('msg').textContent = text; };
+// kind: messages that come again and again can be turned off, each kind for itself. The hint is turned off with its slider.
+const say = (text, kind = '') => { $('msg').textContent = text; $('hush').hidden = !kind; $('hush').dataset.kind = kind; $('hush').firstChild.checked = false; };
+function hush(kind) { if (kind === 'hint') opts.hint = NEVER; else opts.hush.push(kind); store(save); rest(); }
+$('hush').addEventListener('change', () => { hush($('hush').dataset.kind); say('Gut! Du kannst es in den Einstellungen wieder anmachen.'); $('board').focus({ preventScroll: true }); });
 const note = text => `<div class="note"><i class="atto"></i><p>${text}</p></div>`;
 const puzzleTip = s => E.won(s) ? 'Geschafft!' : s.puzzle.left === 0 ? 'Keine Züge mehr. Tippe auf Zurück.' : solve(s.grid, s.puzzle.left, s.dir) ? s.puzzle.prev ? 'Gut! Es geht noch.' : `Räume alles weg. Du hast ${s.puzzle.left} ${s.puzzle.left === 1 ? 'Zug' : 'Züge'}.${['left', 'right'].includes(s.dir) ? ` Alle rutschen nach ${s.dir === 'left' ? 'links' : 'rechts'}.` : ''}` : 'So geht es nicht weiter. Tippe auf Zurück.';
 // Abilities waiting to be used: picture, amount, and what they do.
@@ -128,9 +131,9 @@ const lateTip = s => E.trialLeft(s) ? `Das Windrad dreht sich noch ${E.trialLeft
   : s.popups?.length ? 'Mach eine Dreierreihe neben der Wolke.'
   : s.mail && s.grid.some(c => c.t === E.MAIL) ? `Bring die Küken ins Nest. Ein neues kommt ${inMoves(E.COPY, s)}.`
   : s.pipe ? `Kaninchenbau: ${s.pipe.open.length} von ${E.PIPE} Feldern sind offen.` : s.isdn ? `Wippe: ${E.CHANNEL} links und ${E.CHANNEL} rechts in einem Zug!` : '';
-const attackTip = s => `${ATTACK[s.boss.plan.act][1](E.force(s, s.boss.plan.act))} Bring ihn schnell zum Lachen!`;
+const attackTip = s => s.boss.acts?.length === 0 ? 'Bring den Frechdachs zum Lachen! Jede Reihe hilft.' : `${ATTACK[s.boss.plan.act][1](E.force(s, s.boss.plan.act))} Bring ihn schnell zum Lachen!`;
 // Empty when there is nothing new to say.
-const defaultTip = s => s.mini ? mini.tip(s.mini) : s.puzzle ? puzzleTip(s) : s.stack ? 'Schiebe zum Zielen. Lass los, dann purzelt es.' : held(s).length ? held(s).at(-1)[2] : s.boss?.plan.in === 1 ? attackTip(s) : s.cable && !E.linkUp(s) ? 'Die Leine ist los! Räume das gelbe Feld.' : s.flip ? `Der Wind dreht sich ${inMoves(E.FLIP, s)}.` : lateTip(s) || virusTip(s) || (s.boss ? attackTip(s) : '') || (s.level < E.FROM.special && s.moves && s.goals[0]?.t !== undefined ? `Du darfst alle nehmen. Dein Ziel: ${NAME[s.goals[0].t]}.` : s.level < E.FROM.special ? 'Tausche zwei Nachbarn. Bring drei Gleiche in eine Reihe!' : source(s) === 'von oben' ? '' : `Neue Tiere kommen ${source(s)}.`);
+const defaultTip = s => s.mini ? mini.tip(s.mini) : s.puzzle ? puzzleTip(s) : s.stack ? 'Zieh nach links oder rechts. Lass los, dann purzelt es.' : held(s).length ? held(s).at(-1)[2] : s.boss?.plan.in === 1 ? attackTip(s) : s.cable && !E.linkUp(s) ? 'Die Leine ist los! Räume das gelbe Feld.' : s.flip ? `Der Wind dreht sich ${inMoves(E.FLIP, s)}.` : lateTip(s) || virusTip(s) || (s.boss ? attackTip(s) : '') || (s.level < E.FROM.special && s.moves && s.goals[0]?.t !== undefined ? `Du darfst alle nehmen. Dein Ziel: ${NAME[s.goals[0].t]}.` : s.level < E.FROM.special ? 'Tausche zwei Nachbarn. Bring drei Gleiche in eine Reihe!' : source(s) === 'von oben' ? '' : `Neue Tiere kommen ${source(s)}.`);
 function screen(html, handlers, look = '') {
   const o = $('over');
   o.className = look;
@@ -191,6 +194,11 @@ function trader() {
   }, onward);
 }
 function enter(mapped) {   // show the current level, new or loaded
+  if (lesson() === 'tumble' && !S().moves) {   // the first piece fits somewhere, or it is three of a kind
+    for (let n = 0; n < 8 && (!E.bestDrop(S()).gone || n < 4 && E.width(S().stack.piece) < 3); n++) slot().run = E.turnPiece(S());
+    if (!E.bestDrop(S()).gone) { const { stack } = S(); slot().run = { ...S(), stack: { ...stack, piece: { ...stack.piece, t: stack.piece.t.map(() => stack.piece.t[0]) } } }; }
+    store(save);
+  }
   const s = S();
   reading = null; tool = null; view.ui.sel = -1; view.ui.ghost = -1; view.ui.hint = null; view.ui.mark = false; view.ui.best = null; view.ui.drag = null;
   audio.compose(isBoss(s.level) && !BOOK, s.level);
@@ -204,6 +212,9 @@ function enter(mapped) {   // show the current level, new or loaded
   const intro = s.moves || (BOOK && book().solved.has(s.puzzle.n)) ? [] : [...newCombo(), ...(opening?.hello ? [{ text: opening.hello }] : []), ...tour(s), ...strange.flatMap(meet)];
   const helper = DAILY || intro.length ? undefined : toolsOf(s).map(t => t.id).find(id => HELPER[id] && !progress().met.includes(id));   // also in a level that is already running
   if (helper) { intro.push(HELPER[helper]); strange.push(helper); }
+  const awake = !s.moves && !E.bonus(s) && !DAILY && s.cards.includes('boot');   // the alarm clock: show whom it has woken
+  if (awake && !progress().met.includes('boot')) { intro.push(sticker(s, card('boot'), cardText('boot', levelOf(s.cards, 'boot')))); strange.push('boot'); }
+  else if (awake) { thank(['boot']); view.ui.hint = s.grid.flatMap((c, i) => c.s ? [i] : []); }
   const opens = !E.bonus(s) && !DAILY && progress().level >= E.FROM.workshop && !progress().built.length && (s.moves || !tour(s).length);   // one new thing at a time
   if (intro.length) guide.show(s, intro, spots => {
     if (strange.length) { save.game.log.push(...strange.map(t => ({ met: t }))); store(save); }
@@ -267,7 +278,10 @@ function newCombo() {
   if (!c?.on || derive(log.slice(0, at)).cards.includes(last.card)) return [];
   return [{ text: `Ein Team! ${card(last.card).name} und ${card(c.partner).name} helfen sich. ${c.text}`, point: 'slots' }];
 }
-function next() { BOOK ? S() ? enter() : openPuzzle(book().next) : DAILY && save.game.result ? dailyResult() : progress().backups <= 0 ? outOfBackups() : progress().ending ? ending() : !save.game.replay && progress().built.length && filled(progress()) ? finishParts(next) : progress().choosing ? choose() : S() ? enter() : visit(); }
+// A stop for learning before every other level. It is offered once, whatever the child answers.
+const schoolTime = () => { const n = progress().level - 1, { log } = save.game; return !DAILY && !save.game.replay && !S() && n > 2 && n % 2 === 1 && !isBonus(n) && !log.slice(log.findLastIndex(e => 'win' in e)).some(e => e.learn); };
+const learnt = () => { save.game.log.push({ learn: 1 }); store(save); };
+function next() { BOOK ? S() ? enter() : openPuzzle(book().next) : DAILY && save.game.result ? dailyResult() : progress().backups <= 0 ? outOfBackups() : progress().ending ? ending() : !save.game.replay && progress().built.length && filled(progress()) ? finishParts(next) : progress().choosing ? choose() : schoolTime() && nap.school(next) ? learnt() : S() ? enter() : visit(); }
 
 // All backups used: everybody rests, then the same level again. Nothing is taken away, this game is for children.
 function outOfBackups() {
@@ -394,10 +408,10 @@ function settings() {
   const row = (id, name, what) => `<label for="${what ? id : `${id}Vol`}">${name}</label>${what ? `<span>${what}</span>` : `<input id="${id}Vol" type="range" min="0" max="100" step="5" value="${opts[`${id}Vol`]}" aria-label="${name}, Lautstärke">`}<button id="${id}" data-do="flip" data-id="${id}" aria-label="${name}"></button>`;
   const show = id => { $(id).setAttribute('aria-pressed', opts[id]); $(id).textContent = opts[id] ? 'An' : 'Aus'; };
   const pace = () => opts.tempo < 90 ? 'langsam' : opts.tempo > 110 ? 'schnell' : 'normal';
-  const after = () => opts.hint < NEVER ? `nach ${opts.hint} s` : 'nie';
+  const after = () => opts.hint < NEVER ? `${opts.hint} s` : 'nie';
   const ids = ['music', 'sfx', ...(canBuzz ? ['vibrate'] : [])];
-  screen(`<h2>Einstellungen</h2><div class="options">${row('music', 'Musik')}${row('sfx', 'Geräusche')}<label for="tempo">Tempo</label><input id="tempo" type="range" min="50" max="150" step="10" value="${opts.tempo}" aria-label="Tempo der Bewegungen"><output for="tempo">${pace()}</output><label for="hint">Tipp kommt</label><input id="hint" type="range" min="5" max="${NEVER}" step="5" value="${opts.hint}" aria-label="Wartezeit, bis ein Tipp kommt"><output for="hint">${after()}</output>${canBuzz ? row('vibrate', 'Brummen', 'Das Gerät brummt mit') : ''}</div><button data-do="nap">Für Eltern: Spielzeit</button><div class="bar"><button class="go" data-do="back">Zurück</button></div>`, {
-    back: title, nap: nap.parents,
+  screen(`<h2>Einstellungen</h2><div class="options">${row('music', 'Musik')}${row('sfx', 'Geräusche')}<label for="tempo">Tempo</label><input id="tempo" type="range" min="50" max="150" step="10" value="${opts.tempo}" aria-label="Tempo der Bewegungen"><output for="tempo">${pace()}</output><label for="hint">Tipp kommt</label><input id="hint" type="range" min="5" max="${NEVER}" step="5" value="${opts.hint}" aria-label="Wartezeit, bis ein Tipp kommt"><output for="hint">${after()}</output>${opts.hush.length ? '<button id="unhush" data-do="unhush">Alle Hinweise wieder zeigen</button>' : ''}${canBuzz ? row('vibrate', 'Brummen', 'Das Gerät brummt mit') : ''}</div><button data-do="nap">Für Eltern: Spielzeit</button><div class="bar"><button class="go" data-do="back">Zurück</button></div>`, {
+    back: title, nap: nap.parents, unhush: () => { opts.hush = []; store(save); settings(); },
     flip: id => { opts[id] = !opts[id]; audio.apply(); store(save); show(id); if (id === 'vibrate') buzz(opts, 30); },
   });
   ids.forEach(show);
@@ -425,9 +439,9 @@ function title() {
   screen(`<p class="logo">Pfotentrubel</p><img class="big" src="${url(team())}" alt="Eine Katze, ein Hund und ein Kaninchen"><h2>${going ? `Level ${p.level}` : 'Heute ist Tierfest!'}</h2>
     <p>${going ? `${sectorName(sectorOf(p.level))} · ${num(p.score)} Sterne · ${p.backups} ${p.backups === 1 ? 'Herz' : 'Herzen'}` : 'Bring alle Tiere zum Fest.'}</p>
     <div class="title"><button class="go" data-do="go">${going ? 'Weiter' : 'Los geht’s!'}</button></div>${shopButton()}
-    <div class="grid">${entry(going, 'map', 'Karte')}${entry(p.level >= DAILY_FROM, 'daily', 'Level des Tages')}${entry(Math.max(p.level, save.best.level) >= E.FROM.puzzle, 'book', 'Rätselbuch')}${entry(p.level >= E.FROM.workshop && !shopButton(), 'shop', 'Bauplatz')}${entry(1, 'help', 'So geht es')}${entry(1, 'awards', 'Abzeichen')}${entry(1, 'settings', 'Einstellungen')}</div>
+    <div class="grid">${entry(going, 'map', 'Karte')}${entry(p.level >= DAILY_FROM, 'daily', 'Level des Tages')}${entry(Math.max(p.level, save.best.level) >= E.FROM.puzzle, 'book', 'Rätselbuch')}${entry(p.level >= E.FROM.workshop && !shopButton(), 'shop', 'Bauplatz')}${entry(1, 'learn', 'Lernspiele')}${entry(1, 'help', 'So geht es')}${entry(1, 'awards', 'Abzeichen')}${entry(1, 'settings', 'Einstellungen')}</div>
     <div class="rare">${entry(1, 'code', 'Spielstand')}${entry(going, 'reset', 'Neues Spiel')}${entry(install, 'install', 'Aufs Gerät holen')}</div>`,
-  { go: next, help: () => help(title), awards: () => collection(), shop: () => workshop(title), map: () => atlas.open(title), settings, code: saveCode, daily: () => goTo('daily'), book: () => goTo(GOD ? 'god-puzzles' : 'puzzles'), install: () => { install.prompt(); install = null; title(); }, reset: () => screen(`<h2>Neu anfangen?</h2><p>Level, Sticker und Sterne sind dann weg. Deine Abzeichen bleiben.</p>${starts().length > 1 ? `<p><label for="start">Start in Level</label> <select id="start">${starts().map(n => `<option>${n}</option>`).join('')}</select></p>` : ''}<div class="bar"><button data-do="yes">Neu anfangen</button><button class="go" data-do="no">Nein, behalten</button></div>`, { no: title, yes: () => { const game = fresh(); const given = history(+($('start')?.value || 1), true, game.seed); save.game = { ...game, log: given.length ? [{ start: given.length }, ...given] : [] }; store(save); next(); } }) });
+  { go: next, learn: () => nap.games(), help: () => help(title), awards: () => collection(), shop: () => workshop(title), map: () => atlas.open(title), settings, code: saveCode, daily: () => goTo('daily'), book: () => goTo(GOD ? 'god-puzzles' : 'puzzles'), install: () => { install.prompt(); install = null; title(); }, reset: () => screen(`<h2>Neu anfangen?</h2><p>Level, Sticker und Sterne sind dann weg. Deine Abzeichen bleiben.</p>${starts().length > 1 ? `<p><label for="start">Start in Level</label> <select id="start">${starts().map(n => `<option>${n}</option>`).join('')}</select></p>` : ''}<div class="bar"><button data-do="yes">Neu anfangen</button><button class="go" data-do="no">Nein, behalten</button></div>`, { no: title, yes: () => { const game = fresh(); const given = history(+($('start')?.value || 1), true, game.seed); save.game = { ...game, log: given.length ? [{ start: given.length }, ...given] : [] }; store(save); next(); } }) });
 }
 function saveCode() {
   screen(`<h2>Spielstand</h2><p>Für Erwachsene: Mit diesem Code zieht das Spiel auf ein anderes Gerät um.</p>
@@ -453,7 +467,7 @@ function help(back) {
     ${li(tiles[E.DISK], 'Tausche zwei Nachbarn. Bring drei Gleiche in eine Reihe. Alle gehen, auch wenn du andere suchst.')}
     ${level < E.FROM.special ? '' : li(headArt, 'Vier in einer Reihe: ein Flitzer. Er rennt durch die ganze Reihe.') + li(tiles[E.TAPE], 'Eine Ecke aus fünf: ein Wirbler. Er wirbelt alle ringsum auf.') + li(tiles[E.MAGNET], 'Fünf in einer Reihe: eine Pfeife. Sie ruft alle einer Sorte.')}
     ${level < E.FROM.heat ? '' : li(machine(100), 'Jeder Zug macht Trubel. Bei 100 machen alle eine Pause.') + li(tiles[E.FAN], 'Kissen machen alle ruhiger.') + li(heart, `Eine Pause kostet ein Herz. Alle ${SAVE_POINT} Level sind die Herzen wieder voll.`)}
-    ${level <= E.FROM.cards ? '' : li(cardArt.packer, 'Nach jedem zweiten Level bekommst du einen Sticker. Manche Sticker sind ein Team.')}
+    ${level <= E.FROM.cards ? '' : li(cardArt.packer, `Nach jedem zweiten Level bekommst du einen Sticker.${teams(progress().cards) ? ' Manche Sticker sind ein Team.' : ''}`)}
     ${level < E.FROM.tools ? '' : li(tiles[E.BAT], 'Sammle Knochen. Dafür kommen deine Helfer.') + E.TOOLS.map(t => li(toolArt[t.id], `${t.name}: ${t.text}`)).join('')}
     ${level < E.FROM.boss ? '' : li(bossArt(1), 'Ein Frechdachs hat schlechte Laune. Muntere ihn auf! Sein Liebling zählt dreifach.')}
     ${level < E.FROM.sector ? '' : li(sector[0], 'Pfützen: Mach darauf eine Dreierreihe. Dann sind sie trocken.')}
@@ -487,6 +501,7 @@ function story(pages, then, n = 0) {
   screen(`<i class="atto"></i>${page(pages[n], n, pages.length)}<div class="bar"><button class="go" data-do="go">Weiter</button></div>`, { go: () => n + 1 < pages.length ? story(pages, then, n + 1) : then() }, 'story');
 }
 const GROUP_ART = { calm: tiles[E.FAN], goal: tiles[E.DISK], bone: tiles[E.BAT], begin: cardArt.boot, power: headArt, clean: tiles[E.VIRUS] };
+const teams = cards => cards.some(id => comboOf(id, cards)?.on);   // what fits together is only told after the first team
 const goodFor = id => { const k = groupOf(id); return `<i class="group ${k}">${pic(GROUP_ART[k])}${GROUPS[k].name}</i>`; };
 // Shows that a sticker has just done something, each one once per level.
 const thanked = new Set();
@@ -562,7 +577,7 @@ function choose(told) {
     const c = comboOf(id, p.cards);
     if (!c || !p.cards.length) return '';   // the first choice stays simple
     if (action === 'swap') return c.on ? `<em>Gehört zum Team „${c.name}“.</em>` : '';
-    return c.on ? `<em>Im Team „${c.name}“.</em>` : have.includes(c.partner) ? `<em class="hit">Team mit ${card(c.partner).name}! ${c.text}</em>` : `<em>Passt zu: ${card(c.partner).name}.</em>`;
+    return c.on ? `<em>Im Team „${c.name}“.</em>` : have.includes(c.partner) ? `<em class="hit">Team mit ${card(c.partner).name}!${teams(p.cards) ? ` ${c.text}` : ''}</em>` : teams(p.cards) ? `<em>Passt zu: ${card(c.partner).name}.</em>` : '';
   };
   // What taking it means is on every offer: a better card you own, a new one, or one that needs the place of another.
   const tag = (id, n) => have.includes(id) ? `<i class="tag up">Wird besser: Stufe ${n}</i>` : full ? '<i class="tag swap">Tauschen</i>' : '<i class="tag">Neu</i>';
@@ -623,22 +638,49 @@ async function run({ S: after, steps }) {
   show(got, S() ? 0 : 900);
   busy = false;
   if (changed && S()) guide.show(after, partTour(after), () => { rest(); $('board').focus({ preventScroll: true }); });
-  else if (S()) warn();
+  else if (S() && !locked()) meetSticker(steps.at(-1).helped || []) || warn();
+}
+// The tumbling game is played with help at first: pull the piece to the bright columns and let go, then turn one.
+const lesson = () => !S()?.stack || DAILY || save.game.replay ? '' : ['tumble', 'turn'].find(k => !progress().met.includes(k)) || '';
+const learned = k => { if (lesson() === k) { save.game.log.push({ met: k }); store(save); } };
+function teach() {
+  if (guide.open) return;
+  const s = S(), what = lesson(), first = what === 'tumble' && !E.bonusOver(s);
+  view.ui.goal = first ? E.bestDrop(s).at : -1;
+  if (s?.stack && view.ui.ghost < 0) view.ui.ghost = !first ? aimAt(3) : view.ui.goal < 3 ? E.W - E.width(s.stack.piece) : 0;
+  if (first) {
+    const mid = E.width(s.stack.piece) >> 1, there = view.ui.ghost === view.ui.goal;
+    if (down >= 0) guide.wave(null, there ? 'Super! Jetzt lass los.' : 'Zieh weiter bis zum gelben Streifen!');
+    else guide.wave([view.ui.ghost + mid, view.ui.goal + mid], 'Leg den Finger hierhin. Zieh ihn zum gelben Streifen!');
+  } else if (what && down < 0) guide.wave([], 'Tippe auf Drehen! Dann liegt es anders.', $('tools').querySelector('[data-tool=turn]'));
+  else guide.wave();
+}
+function meetSticker(ids) {   // the first time a sticker does something
+  const id = DAILY || save.game.replay ? undefined : ids.find(q => !progress().met.includes(q) && progress().cards.includes(q));
+  if (!id) return false;
+  save.game.log.push({ met: id }); store(save);
+  guide.show(S(), [sticker(S(), card(id), cardText(id, levelOf(progress().cards, id)))], () => { rest(); $('board').focus({ preventScroll: true }); });
+  return true;
 }
 function warn() {
-  const steps = DAILY || locked() || E.bonus(S()) || progress().met.includes('alarm') ? [] : alarm(S());
+  const steps = DAILY || locked() || E.bonus(S()) || opts.hush.includes('alarm') || thanked.has('alarm') ? [] : alarm(S());
   if (!steps.length) return;
-  save.game.log.push({ met: 'alarm' }); store(save);
-  guide.show(S(), steps, spots => { rest(); view.ui.hint = spots; $('board').focus({ preventScroll: true }); });
+  thanked.add('alarm');   // once per level
+  guide.show(S(), steps, (spots, never) => { if (never) hush('alarm'); rest(); view.ui.hint = spots; $('board').focus({ preventScroll: true }); });
 }
 function rest() {   // hint at a move after some idle seconds, the assistant marks a strong one right away
-  clearTimeout(idle); guide.wave();
+  clearTimeout(idle); teach();
   if (S() && !E.bonus(S()) && E.owns(S(), 'ai')) view.ui.best = strong(S()).m;
   if (opts.hint < NEVER) idle = setTimeout(() => {
-    if (locked() || E.bonus(S())) return;
+    if (locked() || S().mini || S().puzzle || lesson()) return;
+    if (S().stack) {
+      const best = E.bestDrop(S());
+      if (best) { guide.wave(Array(2).fill(best.at + E.W + (E.width(S().stack.piece) >> 1))); say('Schau mal hier! Oder nimm einen anderen Platz.', 'hint'); }
+      return;
+    }
     const calm = S().heat >= FULL_SOON && pillows(S());
     guide.wave(view.ui.hint = calm || strong(S()).m);
-    say(calm ? 'Viel Trubel! Hier sind Kissen. Die machen ruhig.' : 'Schau mal hier! Du darfst auch etwas anderes machen.');
+    say(calm ? 'Viel Trubel! Nimm diese Kissen.' : 'Schau mal hier! Oder nimm etwas anderes.', 'hint');
   }, opts.hint * 1000);
 }
 
@@ -648,7 +690,8 @@ const mini = createMini(view, audio, say, after => {
   view.show(S()); hud(S()); say(defaultTip(S()));
   if (E.bonusOver(S())) finish();
 });
-const whyNot = (...two) => two.some(c => c?.t === E.STONE) ? 'Der Stein bleibt liegen.' : two.some(c => c?.lock) ? 'Der Korb ist zu. Eine Dreierreihe macht ihn auf.' : two.some(c => c?.t === E.OFF) ? 'Schnecken kommen als Letzte.' : 'So werden es keine drei.';
+const NO_THREE = 'So werden es keine drei.';
+const whyNot = (...two) => two.some(c => c?.t === E.STONE) ? 'Der Stein bleibt liegen.' : two.some(c => c?.lock) ? 'Der Korb ist zu. Eine Dreierreihe macht ihn auf.' : two.some(c => c?.t === E.OFF) ? 'Schnecken kommen als Letzte.' : NO_THREE;
 async function trySwap(a, b) {
   if (S().puzzle && E.legal(S(), a, b)) return run(E.solveMove(S(), a, b));
   if (E.legal(S(), a, b)) return run(E.move(S(), a, b));
@@ -656,6 +699,11 @@ async function trySwap(a, b) {
   busy = true; view.ui.sel = -1;
   await view.refuse(a, b);
   if (S().puzzle) say(S().puzzle.left ? whyNot(S().grid[a], S().grid[b]) : defaultTip(S()));
+  else if (!opts.hush.includes('three')) {   // say why, or it looks as if the game did not listen
+    const why = [a, b].some(i => E.blocked(S(), i)) ? 'Unter der Wolke will keiner tauschen.' : whyNot(S().grid[a], S().grid[b]);
+    if (why !== NO_THREE) say(why);
+    else { say('Nicht vergessen: immer drei Gleiche in eine Reihe!', 'three'); view.announce('Immer drei!'); }
+  }
   busy = false;
 }
 function tap(i) {
@@ -670,11 +718,17 @@ function tap(i) {
   else { view.ui.sel = sel === i ? -1 : i; audio.play('select'); }
 }
 function turnModule() {
+  if (lesson() === 'tumble') return;   // one thing at a time
+  learned('turn');
   slot().run = E.turnPiece(S()); store(save);
   if (view.ui.ghost >= 0) view.ui.ghost = Math.min(view.ui.ghost, E.W - E.width(S().stack.piece));
-  view.show(S()); hud(S()); audio.play('select'); }
-const aimAt = i => { const w = E.width(S().stack.piece); return Math.max(0, Math.min(E.W - w, i % E.W - (w >> 1))); };
+  view.show(S()); hud(S()); audio.play('select'); rest(); }
+const aimAt = i => { const w = E.width(S().stack.piece), at = Math.max(0, Math.min(E.W - w, i % E.W - (w >> 1))); return Math.abs(at - view.ui.goal) < 2 && view.ui.goal >= 0 ? view.ui.goal : at; };   // close is good enough at first
 function release() {
+  if (view.ui.goal >= 0) {
+    if (view.ui.ghost !== view.ui.goal) { down = -1; view.ui.ghost = -1; return teach(); }   // nothing falls, just try again
+    learned('tumble'); view.ui.goal = -1;
+  }
   if (E.canDrop(S(), view.ui.ghost)) { const at = view.ui.ghost; view.ui.ghost = -1; run(E.drop(S(), at)); } else audio.play('nope');
 }
 function showPuzzle() {   // after undo or restart
@@ -726,7 +780,7 @@ $('board').addEventListener('pointerdown', e => {
   rest(); view.ui.hint = null; view.ui.cursor = -1;
   down = view.cellAt(e);
   $('board').setPointerCapture(e.pointerId);
-  if (S().stack) { view.ui.ghost = down >= 0 ? aimAt(down) : -1; return; }
+  if (S().stack) { if (down >= 0) view.ui.ghost = aimAt(down); teach(); return; }
   if (S().mini) { if (down >= 0) mini.tap(S().mini, down, view.ui.mark || e.button === 2); return; }
   if (down >= 0) tap(down);
 });
@@ -734,7 +788,7 @@ $('board').addEventListener('pointermove', e => {
   if (down < 0 || locked() || tool) return;
   if (S().mini) return mini.drag(S().mini, down, e);
   const i = view.cellAt(e);
-  if (S().stack) { if (i >= 0) view.ui.ghost = aimAt(i); return; }
+  if (S().stack) { if (i >= 0) view.ui.ghost = aimAt(i); if (view.ui.goal >= 0) teach(); return; }
   if (i >= 0 && i !== down && E.adjacent(down, i)) { const a = down; down = -1; trySwap(a, i); }
 });
 for (const t of ['pointerup', 'pointercancel']) $('board').addEventListener(t, e => {
@@ -759,7 +813,7 @@ $('board').addEventListener('keydown', e => {
   if (step) {
     e.preventDefault();
     const c = Math.max(0, view.ui.cursor), n = c + step;
-    view.ui.cursor = view.ui.cursor < 0 ? 0 : n >= 0 && n < E.N && E.adjacent(c, n) ? n : c;
+    view.ui.cursor = view.ui.cursor < 0 ? S().grid.findIndex(c => !c?.out) : S().grid[n]?.out ? c : n >= 0 && n < E.N && E.adjacent(c, n) ? n : c;
   } else if ((e.key === ' ' || e.key === 'Enter') && view.ui.cursor >= 0) { e.preventDefault(); view.ui.hint = null; rest(); tap(view.ui.cursor); }
   else if (toolsOf(S())['123456'.indexOf(e.key)]) arm(S().mini ? buttons(S().mini)['123'.indexOf(e.key)]?.[0] : S().puzzle ? PUZZLE['123'.indexOf(e.key)]?.[0] : toolsOf(S())['123456'.indexOf(e.key)].id);
 });

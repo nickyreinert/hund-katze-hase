@@ -5,8 +5,8 @@ import { FROM, DISK, CHIP, JOY, TAPE, BAT, FAN, MOUSE, MONITOR, MODEM, RAM, PRIN
 
 const now = (key, t) => ({ t, first: FROM[key] });
 export const WORLDS = [
-  { name: 'Gartentor', tiles: [DISK, CHIP, JOY, TAPE, BAT], news: [now('heat', FAN), now('tools', BAT)] },
-  { name: 'Blumenwiese', tiles: [DISK, CHIP, MOUSE, TAPE, BAT], news: [now('mouse', MOUSE)] },
+  { name: 'Gartentor', tiles: [DISK, CHIP, JOY, TAPE, BAT], news: [now('heat', FAN)] },
+  { name: 'Blumenwiese', tiles: [DISK, CHIP, MOUSE, TAPE, BAT], news: [now('tools', BAT), now('mouse', MOUSE)] },
   { name: 'Möhrengarten', tiles: [DISK, CHIP, PRINTER, TAPE, BAT], news: [now('printer', PRINTER)] },
   { name: 'Heuboden', tiles: [MONITOR, CHIP, MOUSE, TAPE, BAT], news: [now('monitor', MONITOR)] },
   { name: 'Hundewiese', tiles: [MONITOR, CHIP, PRINTER, TAPE, BAT, TEE], news: [now('tee', TEE)] },

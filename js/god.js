@@ -1,4 +1,5 @@
 // God mode for testing. Open the game with #god at the end of the address. Uses its own saved game, never the real one.
+import { GAMES } from './learn.js';
 import { FROM, MAX_ENERGY } from './engine.js';
 import { history } from './progress.js';
 import { STAGES, part } from './workshop.js';
@@ -31,7 +32,7 @@ export function createGod(box, game) {
     <h3>Nickerchen</h3>
     ${buttons({ dusk: 'Abendlicht', tired: 'Müde: Frage', sleep: 'Einschlafen', wake: 'Aufwachen' })}
     <h3>Lernen und bewegen</h3>
-    ${buttons({ sum: 'Rechnen', read: 'Lesen', write: 'Schreiben', walk: 'Gassi gehen', hunt: 'Farben suchen', gift: 'Flitzer geschenkt' })}
+    ${buttons({ ...GAMES, walk: 'Gassi gehen', hunt: 'Farben suchen', gift: 'Flitzer geschenkt' })}
     ${buttons({ close: 'Schließen', leave: 'Testmodus verlassen' })}`;
   const open = document.createElement('button');
   open.id = 'god-open'; open.textContent = 'Test';

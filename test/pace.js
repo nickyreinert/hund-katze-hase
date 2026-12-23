@@ -9,7 +9,7 @@ import { TRAINER_FROM } from '../js/trainer.js';
 const news = Object.entries({ ...FROM, fork: FORK_FROM, rewind: REWIND_FROM, trainer: TRAINER_FROM }).filter(([, n]) => n >= FORK_FROM).sort((a, b) => a[1] - b[1]), at = news.map(([, n]) => n), gaps = at.slice(1).map((n, i) => n - at[i]);
 assert(Math.min(...gaps) >= 2, 'never two in a row');
 assert(gaps.reduce((a, b) => a + b) / gaps.length >= 2.5, 'two to three levels on average');
-assert(gaps.slice(0, -1).every((g, i) => i + 2 >= gaps.length || g + gaps[i + 1] >= 4) && !gaps.some((g, i) => i > 2 && gaps.slice(i - 3, i + 1).every(q => q === 2)), 'no rush');
+assert(gaps.slice(0, -1).every((g, i) => i + 2 >= gaps.length || g + gaps[i + 1] >= 4) && !gaps.some((g, i) => at[i] >= 30 && gaps.slice(i - 3, i + 1).every(q => q === 2)), 'no rush');   // the slow start until level 20 makes the levels before 30 a little denser
 for (const [k, n] of news) {
   assert(!isBoss(n) || k === 'finale', `${k} shares its level with a boss`);
   assert(isBonus(n) === ['puzzle', 'defrag', 'scan', 'chain'].includes(k) && (!isBonus(n) || bonusKind(n) === k), k);

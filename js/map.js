@@ -6,7 +6,7 @@ import { offers, card, levelOf } from './cards.js';
 import { holdsTrainer } from './trainer.js';
 import { SWEEP, MAX_CHIPS, nextStage } from './workshop.js';
 
-export const MAP_FROM = 6, FORK_FROM = 11;   // first level with a map, first level with a choice
+export const MAP_FROM = 6, FORK_FROM = 21;   // first level with a map, first level with a choice
 export const MAX_NODES = 3;
 export const EXTRA = 40, TRADE = 60, CHARGE = 8;   // chips of an overclocked node, of a deal; extra energy at the start of a charged level
 

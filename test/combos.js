@@ -1,6 +1,6 @@
 // Checks every card combo against the same board without it. Usage: node test/combos.js
 import * as E from '../js/engine.js';
-import { build } from '../js/levels.js';
+import { build, GROWN } from '../js/levels.js';
 import { CARDS, COMBOS, comboOf } from '../js/cards.js';
 import assert from 'node:assert';
 
@@ -36,7 +36,7 @@ assert(total(E.FROM.virus, E.PAIRS.quarantine, viruses) < total(E.FROM.virus, ['
 }
 {   // no card talks about something the player has not met yet
   const { FROM } = E;
-  const words = { Trubel: FROM.heat, Kissen: FROM.heat, Knochen: FROM.tools, Helfer: FROM.tools, 'Pfütze': FROM.sector, Klette: FROM.virus, Flitzer: FROM.special, Wirbler: FROM.special, 'Hüpfer': FROM.mouse, Ball: FROM.tee, 'Bälle': FROM.tee, Frechdachs: FROM.boss - 1 };
+  const words = { Trubel: FROM.heat, Kissen: FROM.heat, Holz: GROWN, Knochen: FROM.tools, Helfer: FROM.tools, 'Pfütze': FROM.sector, Klette: FROM.virus, Flitzer: FROM.special, Wirbler: FROM.special, 'Hüpfer': FROM.mouse, Ball: FROM.tee, 'Bälle': FROM.tee, Frechdachs: FROM.boss - 1 };
   for (const c of CARDS) for (const w in words) assert(!c.text(1).includes(w) || c.from >= words[w], `${c.name} comes in level ${c.from}, but ${w} in ${words[w]}`);
 }
 console.log('All combos work.');

@@ -70,7 +70,7 @@ export function createAtlas(over, game) {
     if (node.kind === 'mystery') return [['Ziel', '<span>Geheim!</span>'], gift];
     if (node.kind === 'bonus') return [['Pause', '<span>Kein Trubel</span>'], gift];
     const S = build(n, node.seed, p.cards, p.built, node), found = traits(S), list = helps => found.filter(k => HELPS.includes(k) === helps).map(k => tag(FEATURE[k][1], FEATURE[k][0])).join('');
-    if (S.boss) return [['Streiche', S.boss.acts.map(a => tag(attackArt[a], game.attacks[a][0])).join('')], ['Mag gern', `${tag(tiles[S.boss.weak], NAME[S.boss.weak])}`], gift];
+    if (S.boss) return [['Streiche', S.boss.acts.map(a => tag(attackArt[a], game.attacks[a][0])).join('') || 'Keine'], ['Mag gern', `${tag(tiles[S.boss.weak], NAME[S.boss.weak])}`], gift];
     const goal = { collect: g => tag(tiles[g.t], `${left(S, g)} ${NAME[g.t]}`), sector: () => tag(sector[0], 'Pfützen'), virus: () => tag(tiles[VIRUS], 'Kletten'), mail: () => tag(tiles[MAIL], 'Küken') };
     const way = S.back ? tag(layers, 'Verstecken') : source(S) === 'von oben' ? '' : tag(tiltArt, `Wind ${source(S)}`);
     return [['Ziel', S.goals.map(g => goal[g.k](g)).join('')], ['Trubel', `<span>${heatPerMove({ ...S, moves: 2 })} pro Zug</span>${list(false)}${way}`], ...(list(true) ? [['Hilft dir', list(true)]] : []), gift];

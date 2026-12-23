@@ -1,4 +1,4 @@
-// Cheering up a boss made visible: cleared tiles fly from the board to the boss, its pranks fly from the boss to the board.
+// Where tiles go: collected ones fly to the goal. Cheering up a boss made visible: cleared tiles fly from the board to the boss, its pranks fly from the boss to the board.
 import { W } from './engine.js';
 import { url } from './sprites.js';
 
@@ -44,5 +44,13 @@ export function createDuel(board, goals, calm, speed) {
     const from = middle(face.getBoundingClientRect()), to = cells.length ? cells.map(cell) : [middle((document.getElementById(aim) || board).getBoundingClientRect())];
     await Promise.all(to.map((t, n) => fly(art, from, t, 420, n * 60, cells.length ? 32 : 52)));
   }
-  return { hit, strike };
+  // Collected tiles fly to the place where they are counted. target: finds it, because it is drawn anew after each step.
+  async function collect(shots, target) {
+    if (!target() || !shots.length) return;
+    const to = middle(target().getBoundingClientRect());
+    await Promise.all(shots.slice(0, 9).map(({ art, i }, n) => fly(art, cell(i), to, 650, n * 60, 38)));
+    const now = target();
+    if (now) move(now, [{ transform: 'none' }, { transform: 'scale(1.35)' }, { transform: 'none' }], 300);
+  }
+  return { hit, strike, collect };
 }

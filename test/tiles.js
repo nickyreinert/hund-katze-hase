@@ -1,6 +1,6 @@
 // Checks the tiles that join later: their worlds, their first levels and every ability. Usage: node test/tiles.js
 import * as E from '../js/engine.js';
-import { build, kinds, world, newTileAt, isBonus, isBoss } from '../js/levels.js';
+import { build, kinds, world, newTileAt, isBonus, isBoss, small } from '../js/levels.js';
 import { WORLDS } from '../js/worlds.js';
 import { derive, fallBack, toCode, fromCode } from '../js/progress.js';
 import assert from 'node:assert/strict';
@@ -15,7 +15,7 @@ const FAMILIES = [DISK, CHIP, JOY, TAPE];
 // Worlds: at most six kinds, one per family, fans where there is heat, energy where there are tools
 for (let n = 1; n <= 160; n++) {
   const list = kinds(n), family = list.map(E.kin);
-  assert(list.length <= 6 && new Set(family).size === list.length && FAMILIES.every(t => family.includes(t)), `level ${n}: ${list}`);
+  assert(list.length <= 6 && new Set(family).size === list.length && FAMILIES.every(t => family.includes(t) || t === CHIP && small(n) && n >= FROM.heat), `level ${n}: ${list}`);
   if (isBonus(n)) { assert.deepEqual(list, FAMILIES); continue; }
   if (n >= FROM.heat) assert(list.includes(FAN), `fans in level ${n}`);
   if (n >= FROM.tools) assert(family.includes(BAT), `energy in level ${n}`);
@@ -27,7 +27,7 @@ for (let n = 1; n <= 160; n++) {
     assert(!S.boss || list.includes(S.boss.weak));
   }
 }
-assert.deepEqual([kinds(4), kinds(5), kinds(9), kinds(11)], [FAMILIES, [...FAMILIES, FAN], [...FAMILIES, FAN, BAT], [...FAMILIES, FAN, BAT]], 'the first world stays as it was');
+assert.deepEqual([kinds(4), kinds(5), kinds(10), kinds(11), kinds(15).length], [FAMILIES, [DISK, JOY, TAPE, FAN], [DISK, JOY, TAPE, FAN], [DISK, JOY, TAPE, FAN, BAT], 6], 'four kinds until level 10');
 assert.equal(new Set(WORLDS.map((_, i) => kinds(i * 10 + 10) + world(i * 10 + 10))).size, WORLDS.length, 'every world has its own mix');
 
 // First levels: alone, calm, in the world of the table, with an explanation of at most two sentences

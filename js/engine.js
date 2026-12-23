@@ -11,7 +11,7 @@ export const kin = t => KIN[t] ?? t;
 export const MAX_FREE = 3, PRINTS = 3, MAX_CHARGE = 3, DRAG_COOL = 4;   // free swaps you can keep, tiles a printer match turns, charge of a laser
 // Level at which each feature unlocks. Logic, level generator, display and Atto all derive from this.
 // From level 11 on something new comes every two to four levels, never two in a row (see test/pace.js). Bonus games keep the levels ending in 7, bosses the tens.
-export const FROM = { special: 3, cards: 4, heat: 5, bonus: 7, tools: 9, boss: 10, mouse: 13, sector: 16, workshop: 19, side: 22, printer: 24, puzzle: 27, lock: 29, depth: 32, virus: 48, defrag: 37, monitor: 39, tee: 42, cable: 45, pager: 54, scan: 57, modem: 59, mail: 62, stamp: 64, chain: 67, hot: 69, trial: 72, laser: 74, popup: 78, isdn: 82, twin: 85, flip: 88, pipe: 92, ram: 94, finale: 100 };
+export const FROM = { special: 3, cards: 4, heat: 5, bonus: 7, tools: 11, boss: 10, mouse: 13, sector: 16, workshop: 19, side: 23, printer: 25, puzzle: 27, lock: 29, depth: 32, virus: 48, defrag: 37, monitor: 39, tee: 42, cable: 45, pager: 54, scan: 57, modem: 59, mail: 62, stamp: 64, chain: 67, hot: 69, trial: 72, laser: 74, popup: 78, isdn: 82, twin: 85, flip: 88, pipe: 92, ram: 94, finale: 100 };
 export const CALM_VIRUS = 60, SLOW = 2;   // up to this level viruses need that many moves to spread, later only one
 export const FLIP = 4;   // gravity turns every so many moves
 export const LINK_COOL = 2, LINK_HEAT = 3;   // coax cable: cooling per cleared tile while up, extra heat per move while down
@@ -236,7 +236,8 @@ export function aimVirus(S) {
   S.target = spots.length ? S.grid[pick(S, spots)].id : 0;
 }
 // Attacks a boss may know, with the level from which the player has seen the effect.
-export const ATTACKS = { heat: FROM.boss, drain: FROM.boss, virus: FROM.virus, lock: FROM.lock, turn: FROM.flip, fire: FROM.hot, popup: FROM.popup };
+const PRANKS = 20;   // the first boss only wants to laugh, it has no attacks
+export const ATTACKS = { heat: PRANKS, drain: PRANKS, virus: FROM.virus, lock: FROM.lock, turn: FROM.flip, fire: FROM.hot, popup: FROM.popup };
 // How strong an attack is: degrees, energy or number of tiles.
 export const force = (S, act) => act === 'heat' ? 10 + Math.min(12, S.boss.rank * 2) : act === 'drain' ? S.boss.rank > 8 ? 10 : 6
   : act === 'popup' ? 2 : act === 'mail' ? 3 : (act === 'virus' ? 1 : 3) + Math.min(3, Math.ceil(S.boss.rank / 2));
@@ -375,13 +376,16 @@ export function cascade(S, turn, hot = []) {
       }
       if (g.t === STAMP) sendOff(S, turn, hits, did, at);
       if (g.t === PRINTER && hot.length) did.push({ t: PRINTER, i: at, g });
-      for (const [id, on] of [['turbo', g.cells.length >= 4], ['tape', kin(g.t) === TAPE], ['box', kin(g.t) === DISK && g.cells.length >= 4], ['cache', kin(g.t) === CHIP], ['joy', kin(g.t) === JOY]]) if (on) helped(S, turn, id);
+      for (const [id, on] of [['turbo', g.cells.length >= 4], ['tape', kin(g.t) === TAPE], ['box', kin(g.t) === DISK && g.cells.length >= 4], ['cache', kin(g.t) === CHIP]]) if (on) helped(S, turn, id);
       if (g.cells.length >= 4) S.energy = Math.min(MAX_ENERGY, S.energy + count(S, 'turbo'));
       if (kin(g.t) === TAPE) S.energy = Math.min(MAX_ENERGY, S.energy + count(S, 'tape'));
       if (kin(g.t) === DISK && g.cells.length >= 4) S.heat = Math.max(0, S.heat - 6 * count(S, 'box'));
       if (g.cells.length >= 5 && active(S.cards, 'drive')) S.heat = Math.max(0, S.heat - 12);
       if (kin(g.t) === CHIP) turn.chip = true;
-      if (kin(g.t) === JOY) for (let n = count(S, 'joy') + (active(S.cards, 'volley') ? 3 : 0); n > 0; n--) hits.push(Math.floor(rnd(S) * N));
+      if (kin(g.t) === JOY) for (let n = count(S, 'joy') + (active(S.cards, 'volley') ? 3 : 0); n > 0; n--) {   // one more of this family comes along, from anywhere
+        const more = S.grid.flatMap((c, i) => c && kin(c.t) === JOY && !c.lock && !blocked(S, i) && !hits.includes(i) && !g.cells.includes(i) ? [i] : []);
+        if (more.length) { const i = pick(S, more); hits.push(i); did.push({ t: JOY, i }); helped(S, turn, 'joy'); }
+      }
     }
     for (const d of did.filter(q => q.g)) print(S, d, hot, hits);
     clear(S, turn, hits, made, [], did);
@@ -429,7 +433,7 @@ function combo(S, a, b) {
 
 function bossTurn(S, turn) {
   const B = S.boss;
-  if (!B || B.hp <= 0 || turn.still || S.cheat === 'calm') return;
+  if (!B || B.hp <= 0 || B.acts?.length === 0 || turn.still || S.cheat === 'calm') return;
   if (turn.dealt >= STAGGER) { snap(S, turn, { k: 'stagger' }); return; }
   B.plan.in--;
   if (B.plan.in > 0) return;
@@ -598,6 +602,8 @@ export function turnPiece(from) {
   S.stack.piece = turned(S.stack.piece);
   return S;
 }
+// The best column for the piece: where most tiles go, else where it lands deepest. gone: how many tiles go.
+export const bestDrop = S => LINE.filter(at => canDrop(S, at)).map(at => ({ at, gone: drop(S, at).steps.reduce((n, q) => n + (q.gone?.length || 0), 0), deep: Math.min(...landing(S, at)) })).sort((a, b) => b.gone - a.gone || b.deep - a.deep)[0];
 export function bonusOver(S) {
   if (S.mini) return won(S) || lostMini(S.mini);
   if (S.puzzle) return won(S);   // stuck is not over: undo and restart always help

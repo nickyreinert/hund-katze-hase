@@ -2,7 +2,7 @@
 // One record for all modes, also the level of the day and the puzzle book: { limit, rest, tasks, played, extra, seen, from, walked, gift, camera }. walked: start of the nap with the last walk or hunt. Everything else is derived from it.
 import { atto, team, headArt, tiles, url } from './sprites.js';
 import { DISK } from './engine.js';
-import { lessons, ORDER } from './learn.js';
+import { lessons, AMOUNT, GAMES, mixed } from './learn.js';
 import { walk, canWalk, STEPS } from './walk.js';
 import { hunt, canHunt } from './hunt.js';
 import { GOD } from './progress.js';
@@ -10,6 +10,7 @@ import { GOD } from './progress.js';
 const KEY = GOD ? 'pfotentrubel.god-nap' : 'pfotentrubel.nap', MIN = 60000;
 export const LIMITS = [0, 10, 15, 20, 30], RESTS = [5, 10, 30, 0], TASKS = [0, 10, 20, 100];   // minutes. limit 0: off, rest 0: until the next morning. tasks: highest number in sums, 0: no tasks
 export const DUSK = 2 * MIN, EXTRA = 3 * MIN, MORE = 5 * MIN, MORNING = 6;   // evening light before the nap, time to finish a level after the limit, time won with tasks, hour of waking up
+const STOP = 3;   // tasks between two levels
 const IDLE = MIN;   // without a tap for so long nobody plays
 
 export const FRESH = { limit: 0, rest: 10, tasks: 20, played: 0, extra: false, seen: 0, from: 0, walked: 0, gift: false, camera: 0 };   // camera: off until a parent allows it
@@ -60,13 +61,26 @@ export function createNap({ audio, busy, between, yawn, gift }) {
   function goToBed() { write(lieDown(read(), Date.now())); audio.scene('musik-traum'); audio.play('spray'); sleep(); }
   // The last chance to stay up. As long as it is open, nothing counts.
   function offer() {
-    show('ask tired', `<h2>Alle werden müde</h2><img class="friends" src="${url(team(1))}" alt="Eine Katze, ein Hund und ein Kaninchen">${bello(`Hilfst du uns? Schaffst du ${ORDER.length} Aufgaben? Dann bleiben wir noch ${MORE / MIN} Minuten wach!`)}<button class="go" data-do="go">Ja, ich helfe!</button><button data-do="bed">Nein, gute Nacht!</button>`,
+    show('ask tired', `<h2>Alle werden müde</h2><img class="friends" src="${url(team(1))}" alt="Eine Katze, ein Hund und ein Kaninchen">${bello(`Hilfst du uns? Schaffst du ${AMOUNT} Aufgaben? Dann bleiben wir noch ${MORE / MIN} Minuten wach!`)}<button class="go" data-do="go">Ja, ich helfe!</button><button data-do="bed">Nein, gute Nacht!</button>`,
       { bed: goToBed, go: () => study(goToBed, () => { write(stayUp(read(), Date.now())); thanks(`Danke! Jetzt sind wir noch ${MORE / MIN} Minuten wach.`, close); }) });
   }
   const study = (stop, done, order) => lessons({ show, box, audio, max: read().tasks || 20, stop, done, order });
   function thanks(text, then, art = '') {
     audio.play('win');
     show('ask', `<h2>Super gemacht!</h2>${art || `<img class="friends" src="${url(team(0))}" alt="">`}${bello(text)}<button class="go" data-do="go">Weiter</button>`, { go: then });
+  }
+  // A stop between two levels: a few tasks for a runner. False when the parents do not want tasks.
+  function school(then) {
+    if (!read().tasks) return false;
+    show('ask', `<h2>Bello braucht dich!</h2><img class="friends" src="${url(team(0))}" alt="Eine Katze, ein Hund und ein Kaninchen">${bello(`Hilfst du mir bei ${STOP} Aufgaben? Dann schenke ich dir einen Flitzer!`)}<button class="go" data-do="go">Ja, ich helfe!</button><button data-do="skip">Nicht jetzt</button>`, {
+      skip: () => { close(); then(); },
+      go: () => study(() => { close(); then(); }, () => { write({ ...read(), gift: true }); thanks('Danke! Im nächsten Level wartet ein Flitzer auf dich.', () => { close(); then(); }, `<img class="prize" src="${url(headArt)}" alt="">`); }, mixed(STOP)),
+    });
+    return true;
+  }
+  function games() {
+    show('ask', `<h2>Lernspiele</h2><div class="games">${Object.entries(GAMES).map(([id, name]) => `<button data-do="play" data-id="${id}">${name}</button>`).join('')}<button class="go" data-do="play" data-id="">Gemischt</button></div><button class="stop" data-do="back">Zurück</button>`,
+      { back: close, play: id => study(games, () => thanks('Du hast alle Aufgaben geschafft!', games), id ? Array(AMOUNT).fill(id) : undefined) });
   }
   const awake = () => asleep(read(), Date.now()) ? sleep() : wake();
   function reward(back, real) {
@@ -100,7 +114,7 @@ export function createNap({ audio, busy, between, yawn, gift }) {
     const n = read(), row = (id, list, name) => `<div class="row" role="group" aria-label="${name}">${list.map(v => `<button data-do="${id}" data-id="${v}" aria-pressed="${n[id] === v}">${id === 'camera' && v ? 'An' : v || (id === 'rest' ? 'Bis morgen' : 'Aus')}</button>`).join('')}</div>`;
     const set = change => { write({ ...n, ...change, played: 0, extra: false, from: asleep(n, Date.now()) ? n.from : 0 }); setUp(back); };   // counts from now on. A nap that is over must not come back when naps get longer
     show('sheet', `<h2>Zeit für ein Nickerchen</h2><p>Nach der Spielzeit werden die Tiere müde. Das Level darf noch fertig werden, höchstens ${EXTRA / MIN} Minuten lang.</p>
-      <h3>Spielzeit in Minuten</h3>${row('limit', LIMITS, 'Spielzeit')}${n.limit ? `<h3>Nickerchen in Minuten</h3>${row('rest', RESTS, 'Nickerchen')}<h3>Aufgaben für ${MORE / MIN} Minuten mehr, Rechnen bis</h3>${row('tasks', TASKS, 'Aufgaben')}` : ''}
+      <h3>Spielzeit in Minuten</h3>${row('limit', LIMITS, 'Spielzeit')}${n.limit ? `<h3>Nickerchen in Minuten</h3>${row('rest', RESTS, 'Nickerchen')}` : ''}<h3>Aufgaben: Rechnen bis</h3>${row('tasks', TASKS, 'Aufgaben')}
       ${canHunt() ? `<h3>Kamera für die Farbensuche</h3>${row('camera', [0, 1], 'Kamera')}<p>Das Bild bleibt auf diesem Gerät. Es wird nicht gespeichert.</p>` : ''}
       <h3>Ausprobieren</h3><div class="row"><button data-do="study">Aufgaben</button>${canWalk() ? '<button data-do="walk">Gassi gehen</button>' : ''}${n.camera && canHunt() ? '<button data-do="hunt">Farben suchen</button>' : ''}${GOD ? '' : '<button data-do="god">Testmodus</button>'}</div>
       ${asleep(n, Date.now()) ? '<button data-do="wake">Jetzt aufwecken</button>' : ''}<button class="go" data-do="done">Fertig</button>`,
@@ -133,5 +147,5 @@ export function createNap({ audio, busy, between, yawn, gift }) {
     study: order => study(close, () => thanks('Alle Aufgaben sind geschafft!', close), order),
     walk: () => stroll(close), hunt: () => search(close), gift: () => write({ ...read(), gift: true }),
   };
-  return { parents: () => parents(close), test };
+  return { parents: () => parents(close), school, games, test };
 }

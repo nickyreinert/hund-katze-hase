@@ -2,9 +2,11 @@
 import { DISK, CHIP, TAPE, FAN, BAT, MOUSE, MODEM, MONITOR, PRINTER, LASER, TEE, STAMP, MAIL } from './engine.js';
 import { tiles, cardArt, url } from './sprites.js';
 import { point, canWalk } from './walk.js';
+import * as quiz from './quiz.js';
+import { any, shuffled } from './quiz.js';
 
-export const ORDER = ['sum', 'read', 'write', 'sum', 'read'];
-const any = n => Math.floor(Math.random() * n), shuffled = list => list.map(v => [Math.random(), v]).sort((a, b) => a[0] - b[0]).map(([, v]) => v);
+export const GAMES = { sum: 'Rechnen', read: 'Lesen', write: 'Schreiben', count: 'Zählen', series: 'Reihen', clock: 'Uhrzeit', initial: 'Anfänge', build: 'Wörter bauen', order: 'Zahlen ordnen' };
+export const AMOUNT = 5, mixed = n => shuffled(Object.keys(GAMES)).slice(0, n);   // tasks for a few minutes more
 
 // ---------- Sums ----------
 export function sum(max) {
@@ -67,7 +69,7 @@ export const written = (c, at) => at.stroke >= LETTERS[c].length;
 
 // ---------- Screens ----------
 // show(look, html, handlers) puts a screen up, box holds it. max: highest number in sums. done: all tasks are solved, stop: the child does not want to go on.
-export function lessons({ show, box, audio, max, done, stop, order = ORDER }) {
+export function lessons({ show, box, audio, max, done, stop, order = mixed(AMOUNT) }) {
   const reads = shuffled(READ), words = shuffled(WORDS);
   const pic = (c, more = '') => `<img src="${url(c)}" alt="" ${more}>`;
   let solved = 0, air = false;   // air: the phone writes instead of the finger
@@ -88,7 +90,22 @@ export function lessons({ show, box, audio, max, done, stop, order = ORDER }) {
       box.querySelector('.help').innerHTML = `Fast! ${help}`;
     } });
   }
+  // Tapping things one after another: they move up into the row.
+  function inOrder({ html, line, help }) {
+    let clean = true, at = 0;
+    frame(`${html}<div class="word">${line.map(() => '<b>_</b>').join('')}</div><div class="answers">${shuffled(line).map(v => `<button data-do="answer" data-id="${v}">${v}</button>`).join('')}</div><p class="help" role="status"></p>`, { answer: id => {
+      if (id !== String(line[at])) { clean = false; audio.play('nope'); box.querySelector('.help').textContent = `Fast! ${help}`; return; }
+      const slot = box.querySelectorAll('.word b')[at++];
+      slot.textContent = id; slot.className = 'on';
+      box.querySelector(`.answers [data-id="${id}"]:enabled`).disabled = true;
+      box.querySelector('.help').textContent = '';
+      audio.play('select');
+      if (at === line.length) setTimeout(() => { if (slot.isConnected) next(clean); }, 700);
+    } });
+  }
+  const pick = q => choose(q.html, q.list, q.right, q.help);
   const ask = () => ({
+    count: () => pick(quiz.count()), series: () => pick(quiz.series()), clock: () => pick(quiz.clock(max)), initial: () => pick(quiz.initial(WORDS)), build: () => inOrder(quiz.build(WORDS)), order: () => inOrder(quiz.order(max)),
     sum() {
       const q = sum(max), count = q.plus ? q.a + q.b : q.a, few = count <= 20;
       const herd = few ? `<span class="herd">${Array.from({ length: count }, (_, k) => pic(tiles[q.plus && k >= q.a ? TAPE : DISK], !q.plus && k >= q.right ? 'class="away"' : '')).join('')}</span>` : '';

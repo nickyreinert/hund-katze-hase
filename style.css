@@ -70,6 +70,9 @@ h1 { display: none; }
 
 #screen { position: relative; align-self: center; margin: auto -10px; width: calc(var(--board) + 20px); padding: 6px; background: #a8642e; border: 4px solid #7d4420; border-radius: 18px; image-rendering: pixelated; }
 #board { display: block; width: 100%; aspect-ratio: 1; border-radius: 8px; touch-action: none; cursor: pointer; outline: none; background: var(--dark); }
+#crop { border-radius: 8px; overflow: hidden; }
+#crop.small #board { transform: scale(1.3334); }   /* six by six: the ring around it is outside */
+#crop:has(#board:focus-visible) { box-shadow: 0 0 0 3px #1d4f9c; }
 #board:focus-visible { box-shadow: 0 0 0 3px #1d4f9c; }
 .atto { display: block; flex: none; width: 96px; height: 96px; background: var(--atto) 0 0 / 200% 100%; image-rendering: pixelated; }
 /* Bello explains: all dark but one thing (#veil is the hole), large words, one thought at a time. */
@@ -113,6 +116,12 @@ h1 { display: none; }
 
 #support { display: flex; align-items: center; justify-content: center; gap: 12px; height: 38px; font-size: 19px; line-height: 1; text-align: center; }   /* always two lines high, so nothing jumps */
 #msg, #over:not(.map) > p { text-wrap: balance; }
+#hush { flex: none; width: 104px; line-height: .95; text-align: left; }
+#hush, .hush { display: flex; align-items: center; gap: 6px; font-size: var(--small); cursor: pointer; }
+.hush { justify-content: center; min-height: 40px; }
+#hush[hidden] { display: none; }
+#hush input, .hush input { flex: none; width: 24px; height: 24px; margin: 0; accent-color: #1f7a3a; }
+#words { position: absolute; z-index: 2; left: 8%; right: 8%; top: 32%; padding: 8px; border-radius: 14px; background: #fffdf5; border: 3px solid #3a2418; font-size: min(24px, 6vw); line-height: 1.1; text-align: center; text-wrap: balance; pointer-events: none; }
 #support { position: relative; }
 #helped { position: absolute; inset: -4px 0; z-index: 2; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 14px; background: #fff0b3; border: 3px solid #e0a95c; font-size: 21px; animation: helped 2.6s ease-out forwards; }
 #helped img { width: 32px; height: 32px; }
@@ -242,6 +251,7 @@ nav .atto { width: 32px; height: 32px; }
 .options { display: grid; grid-template-columns: auto minmax(90px, 1fr) 64px; align-items: center; gap: 12px; width: 100%; text-align: left; }
 .options span { color: var(--quiet); font-size: var(--small); display: flex; align-items: center; justify-content: space-between; gap: var(--gap); }
 .options button { padding: 0; }
+#unhush { grid-column: 1 / -1; padding: 8px; }
 .options output { font-size: var(--small); text-align: center; }
 .options button[aria-pressed=true] { background: var(--go); color: #fff; border-color: #0f5423; }
 input[type=range] { appearance: none; -webkit-appearance: none; width: 100%; height: 44px; margin: 0; background: linear-gradient(#e0bd84, #e0bd84) center / 100% 12px no-repeat; cursor: pointer; }
@@ -498,6 +508,15 @@ dd { margin: 0; text-align: right; color: var(--accent); }
 #nap .herd { display: grid; grid-template-columns: repeat(10, minmax(0, 26px)); justify-content: center; gap: 4px; margin-top: 8px; }
 #nap .herd img { width: 100%; height: auto; }
 #nap .herd .away { opacity: .3; }
+#nap .herd.wide { grid-template-columns: repeat(6, minmax(0, 48px)); gap: 6px; }
+#nap .series { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px; }
+#nap .series img { width: 44px; height: 44px; }
+#nap .series b { font-size: 44px; line-height: 1; color: var(--red); }
+#nap .clock { width: min(240px, 62vw); fill: #ffffff; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; }
+#nap .clock text { fill: var(--ink); stroke: none; font-size: 11px; text-anchor: middle; }
+#nap .games { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; }
+#nap .games button { min-height: 54px; }
+#nap .games .go { grid-column: 1 / -1; }
 #nap .word { display: flex; align-items: center; gap: 8px; font-size: 38px; line-height: 1; color: #d9b98a; }
 #nap .word img { width: 56px; height: 56px; margin-right: 6px; }
 #nap .word .on { color: #3fa85a; }
@@ -517,3 +536,13 @@ dd { margin: 0; text-align: right; color: var(--accent); }
 #nap .way { width: 100%; max-width: 360px; height: 64px; border-bottom: 8px dotted #c98f5e; }
 #nap .way img { width: 56px; height: 56px; display: block; margin-left: calc(var(--walk, 0) * (100% - 56px)); transition: margin .3s; }
 @media (prefers-reduced-motion: reduce) { #nap { animation: none; } }
+#nap h2 { text-wrap: balance; }
+@media (max-height: 640px) and (orientation: portrait) {
+  #nap:has(.answers) { padding-block: 8px; gap: 8px; }
+  #nap .answers { gap: 8px; }
+  #nap .answers button { min-width: 62px; min-height: 58px; font-size: 26px; padding-inline: 8px; }
+  #nap .answers img { width: 52px; height: 52px; }
+  #nap:has(.answers) .prize { width: 80px; height: 80px; }
+  #nap .herd.wide { grid-template-columns: repeat(6, minmax(0, 36px)); }
+  #nap .series img { width: 34px; height: 34px; }
+}

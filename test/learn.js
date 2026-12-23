@@ -1,12 +1,18 @@
 // Tasks and steps: sums stay in range, every letter can be traced and only in its order, walking counts and a phone at rest does not. Usage: node test/learn.js
 import assert from 'node:assert/strict';
-globalThis.document ??= { createElement: () => ({ getContext: () => new Proxy({}, { get: () => () => ({ data: [] }), set: () => true }) }) };
+globalThis.document ??= { createElement: () => ({ toDataURL: () => '', getContext: () => new Proxy({}, { get: () => () => ({ data: [] }), set: () => true }) }) };
 const { sum, READ, WORDS, LETTERS, path, follow, written, REACH, TURN } = await import('../js/learn.js');
+const quiz = await import('../js/quiz.js');
 const { counter, pointer } = await import('../js/walk.js');
 for (const max of [10, 20, 100]) for (let k = 0; k < 5000; k++) {
   const q = sum(max), top = q.plus ? q.right : q.a;
   assert(q.right === (q.plus ? q.a + q.b : q.a - q.b) && q.right >= 0 && top <= max && q.a >= 1 && q.b >= 1, JSON.stringify(q));
   assert(q.choices.length === 4 && new Set(q.choices).size === 4 && q.choices.includes(q.right) && q.choices.every(v => v >= 0 && v <= max), JSON.stringify(q));
+}
+for (let k = 0; k < 3000; k++) for (const max of [10, 20, 100]) {   // one right answer among different ones, things to order are all different numbers
+  for (const q of [quiz.count(), quiz.series(), quiz.clock(max), quiz.initial(WORDS)]) { const ids = q.list.map(([v]) => String(v)); assert(new Set(ids).size === ids.length && ids.length > 2 && ids.includes(String(q.right)), JSON.stringify(q)); }
+  const { line } = quiz.order(max);
+  assert(line.length === 5 && line.every((v, i) => v >= 1 && v <= max && (!i || v > line[i - 1])));
 }
 assert.equal(new Set(READ.map(([t]) => t)).size, READ.length, 'one picture, one sentence');
 for (const [word] of WORDS) for (const c of word) assert(LETTERS[c], c);

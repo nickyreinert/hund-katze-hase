@@ -2,7 +2,7 @@
 import { DISK, JOY, TAPE, CHIP, NEW, MOUSE, MONITOR, MODEM, RAM, PRINTER, LASER, PAGER, TEE, STAMP, PRINTS, FROM, FAN, BAT, VIRUS, MAGNET, TERM, MAIL, CD, LINK_COOL, LINK_HEAT, COPY, MAIL_COOL, TRIAL, POPUP, CHANNEL, BUNDLE_COOL, PIPE, PIPE_COOL, FINALE, blocked, phase, TOOLS, STAGGER, SLOW, FLIP, cableCells, moves, canUse, undo, solveMove, move, plain } from './engine.js';
 import { strong } from './workshop.js';
 import { REWIND_FROM } from './rewind.js';
-import { source, isBonus, bonusKind } from './levels.js';
+import { source, isBonus, bonusKind, GROWN, SECTOR } from './levels.js';
 import { MINIS } from './minis.js';
 import { cells as diskCells } from './defrag.js';
 import { solve as provable } from './scan.js';
@@ -23,10 +23,12 @@ const rowOf = (S, t) => moves(S).find(m => { const q = move(S, ...m).steps.find(
 const first = S => rowOf(S, wanted(S)) || moves(S)[0];
 export const pillows = S => rowOf(S, FAN);   // a swap that makes a row of pillows
 export const FULL_SOON = 60;   // from here on trouble comes first
+// What a sticker has just done, said the first time. The alarm clock did it before the level, so its tiles are shown.
+export const sticker = (S, c, text) => ({ text: `${c.name}: Dein Sticker hilft dir! ${text}`, art: [cardArt[c.id]], ...(c.id === 'boot' ? { look: special } : { point: 'slots' }) });
 // Said once, as soon as the trouble gets high and there is something to do about it.
 export const alarm = S => S.heatStep && S.heat >= FULL_SOON && pillows(S) ? [
   { text: 'Achtung! Der Trubel ist bald voll.', point: 'heat' },
-  { text: 'Mach hier eine Reihe aus Kissen! Dann werden alle ruhig.', art: Array(3).fill(tiles[FAN]), look: pillows },
+  { text: 'Mach hier eine Reihe aus Kissen! Dann werden alle ruhig.', art: Array(3).fill(tiles[FAN]), look: pillows, hush: true },
 ] : [];
 
 // One step: text, plus what to point at (point = page element, look = board tiles).
@@ -54,26 +56,21 @@ const TOUR = {
     { text: 'Tausche ihn. Dann rennt er durch die ganze Reihe!', look: special },
   ],
   [FROM.bonus]: [
-    { text: 'Pausenspiel! Hier kann nichts schiefgehen.' },
-    { text: 'Schiebe links oder rechts. Dann lass los!' },
+    { text: 'Pausenspiel! Hier kann nichts schiefgehen.' },   // the rest is shown while playing, see teach in main.js
     { text: 'Drei Gleiche müssen sich nur berühren.', art: [tiles[TAPE], tiles[TAPE], tiles[TAPE]] },
-    { text: 'Räume viele weg. Dann bekommst du einen Sticker!', point: 'goals' },
   ],
   [FROM.tools]: [
     { text: 'Neu: Knochen! Sammle sie.', look: kind(BAT), art: [tiles[BAT]] },
     { text: 'Mit Knochen rufst du diese drei Helfer.', point: 'tools' },
-    { text: 'Die Zahl sagt, wie viele Knochen er kostet.', point: 'tools' },
-    { text: 'Die Schubkarre fährt ein Feld weg.', point: 'tools [data-tool=pick]', art: [toolArt.pick] },
-    { text: 'Die Kitzelfeder lässt ein Tier wirbeln.', point: 'tools [data-tool=solder]', art: [toolArt.solder] },
-    { text: 'Das Schlaflied macht alle ruhig.', point: 'tools [data-tool=spray]', art: [toolArt.spray] },
     { text: 'Tippe einen Helfer an, wenn du ihn brauchst.', point: 'tools' },
   ],
+  [GROWN]: [{ text: 'Die Wiese ist jetzt größer! Und es gibt wieder Holz.', art: [tiles[CHIP]] }],
   [FROM.boss]: [
     { text: 'Oh, ein Frechdachs! Er hat schlechte Laune.', point: 'goals' },
     { text: 'Bring ihn zum Lachen! Jedes Tier hilft dabei.', point: 'goals .life' },
-    { text: 'Diese hier mag er am liebsten. Sie zählen dreifach!', look: S => kind(S.boss?.weak)(S) },
-    { text: 'Hier siehst du, wann er dir einen Streich spielt.', point: 'goals .foe' },
+    { text: 'Diese hier mag er am liebsten. Nimm sie oft!', look: S => kind(S.boss?.weak)(S) },
   ],
+  [2 * SECTOR]: [{ text: 'Dieser Frechdachs spielt Streiche! Hier siehst du, wann.', point: 'goals .foe' }],
   [FROM.sector]: [{ text: 'Pfützen! Mach darauf eine Dreierreihe. Dann sind sie trocken.', look: S => cells(S, (c, i) => S.floor[i]) }],
   [FROM.side]: [{ text: 'Hui, der Wind! Jetzt kommen alle von links.' }],
   [FROM.virus]: [
@@ -233,11 +230,12 @@ export const page = (q, n, all) => `${pictures(q.art)}<p>${q.text}</p>${dots(n, 
 
 // Everything gets dark but the thing Bello talks about, and a paw points at it. veil: the hole in the dark, see style.css.
 export function createGuide(box, view, audio) {
-  const veil = document.createElement('i'), hand = document.createElement('img'), board = document.getElementById('board');
+  const veil = document.createElement('i'), hand = document.createElement('img'), words = document.createElement('p'), board = document.getElementById('board');
   let place = () => {};   // puts hole and paw where they belong, again after the window has changed
   veil.id = 'veil'; hand.id = 'paw'; hand.src = url(pointer); hand.alt = '';
   veil.hidden = hand.hidden = true;
-  box.before(veil, hand);
+  words.id = 'words'; words.hidden = true;
+  box.before(veil, hand, words);
   addEventListener('resize', () => { if (!box.hidden) place(); });
   function aim(el, spots, mini) {
     el?.scrollIntoView({ block: 'nearest' });
@@ -258,17 +256,21 @@ export function createGuide(box, view, audio) {
     };
     return place();
   }
-  // Only the paw, without covering anything. It goes with the next touch.
-  function wave(spots) { hand.hidden = true; if (spots) { aim(null, spots); veil.hidden = true; } }
+  // Only the paw and a few words, nothing is blocked. They go with the next touch. el: a button instead of cells.
+  function wave(spots, text = '', el) {
+    hand.hidden = true; words.hidden = !text; words.textContent = text;
+    if (spots) { aim(el, spots); veil.hidden = true; }
+  }
   addEventListener('pointerdown', () => { if (box.hidden) wave(); }, true);
-  function close() { box.hidden = veil.hidden = hand.hidden = true; view.ui.look = null; }
+  function close() { words.hidden = box.hidden = veil.hidden = hand.hidden = true; view.ui.look = null; }
   // buttons: extra [label, action] shown on the last step
   function show(S, steps, done, extra) {
+    words.hidden = true;
     const step = n => {
       const q = steps[n], last = n === steps.length - 1, spots = q.look?.(S) || [];
       view.ui.look = spots.length ? spots : null;
       const under = spots.filter(i => S.mini ? S.mini.k === 'chain' ? i < 0 : i >= S.mini.w * (S.mini.h || S.mini.disk.length / S.mini.w) / 2 : i >= 32).length > spots.length / 2;
-      box.innerHTML = `<i class="atto"></i><div>${page(q, n, steps.length)}<div class="row"><button class="go" data-go="next">${last ? 'Alles klar!' : 'Weiter'}</button>${last && extra ? `<button data-go="extra">${extra[0]}</button>` : ''}</div></div>`;
+      box.innerHTML = `<i class="atto"></i><div>${page(q, n, steps.length)}${q.hush ? '<label class="hush"><input type="checkbox">Nicht wieder zeigen</label>' : ''}<div class="row"><button class="go" data-go="next">${last ? 'Alles klar!' : 'Weiter'}</button>${last && extra ? `<button data-go="extra">${extra[0]}</button>` : ''}</div></div>`;
       box.hidden = false;
       const el = q.point ? document.querySelector(`#${q.point}`) : null, low = aim(el, spots, !!S.mini);
       box.className = low || under ? 'top' : el || spots.length ? '' : 'mid';
@@ -281,7 +283,7 @@ export function createGuide(box, view, audio) {
         if (!go) return;
         if (go === 'next' && !last) return step(n + 1);
         close();
-        go === 'extra' ? extra[1]() : done(go === 'next' ? spots : []);
+        go === 'extra' ? extra[1]() : done(go === 'next' ? spots : [], !!box.querySelector('input')?.checked);
       };
       box.querySelector('button').focus({ preventScroll: true });
     };

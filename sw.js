@@ -2,7 +2,7 @@
 // New files that the game needs at start must be added to FILES.
 const CACHE = 'pfotentrubel-1';
 const FILES = ['./', 'style.css', 'manifest.json',
-  ...['main', 'engine', 'levels', 'cards', 'progress', 'sprites', 'audio', 'sounds', 'view', 'boom', 'duel', 'guide', 'god', 'awards', 'workshop', 'ai', 'rewind', 'trainer', 'attic', 'puzzle', 'book', 'themes', 'worlds', 'world', 'minis', 'defrag', 'scan', 'chain', 'table', 'minigame', 'map', 'mapart', 'atlas', 'replay', 'nap', 'learn', 'walk', 'hunt'].map(f => `js/${f}.js`),
+  ...['main', 'engine', 'levels', 'cards', 'progress', 'sprites', 'audio', 'sounds', 'view', 'boom', 'duel', 'guide', 'god', 'awards', 'workshop', 'ai', 'rewind', 'trainer', 'attic', 'puzzle', 'book', 'themes', 'worlds', 'world', 'minis', 'defrag', 'scan', 'chain', 'table', 'minigame', 'map', 'mapart', 'atlas', 'replay', 'nap', 'learn', 'quiz', 'walk', 'hunt'].map(f => `js/${f}.js`),
   'fonts/fredoka-latin-500-normal.woff2', 'fonts/fredoka-latin-700-normal.woff2', 'icons/favicon-32.png', 'icons/icon-192.png', 'audio/liste.json'];
 
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE)
