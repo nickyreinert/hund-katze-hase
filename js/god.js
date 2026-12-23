@@ -6,23 +6,37 @@ import { FULL } from './ai.js';
 import { REWIND_FROM } from './rewind.js';
 import { TRAINER_FROM } from './trainer.js';
 import { KINDS } from './map.js';
+import { CARDS } from './cards.js';
 
-const LABEL = { rewind: 'Rewind', attic: 'Attic with trainer module', special: 'Special tiles', cards: 'First card', heat: 'Heat', bonus: 'Bonus game', tools: 'Tools', boss: 'First boss', mouse: 'Mouse', modem: 'Modem', printer: 'Printer', monitor: 'Monitor', tee: 'T-piece', pager: 'Pager', stamp: 'Stamp', laser: 'Laser', ram: 'Memory', sector: 'Bad sectors', side: 'Side gravity', virus: 'Viruses', workshop: 'Workshop', lock: 'Locks', puzzle: 'Puzzle', defrag: 'Defrag', scan: 'Sector scan', chain: 'Daisy Chain', depth: 'Depth', flip: 'Turning gravity', cable: 'Coax cable', hot: 'Burning tiles', mail: 'Chain letters', trial: 'Trial CDs', popup: 'Ad windows', isdn: 'ISDN channels', twin: 'Double locks', pipe: 'Heat pipe', finale: 'Final boss' };
+const LABEL = { rewind: 'Krebs', attic: 'Baumhöhle mit Wunschstein', special: 'Besondere Tiere', cards: 'Erster Sticker', heat: 'Trubel und Kissen', bonus: 'Purzelspiel', tools: 'Helfer', boss: 'Erster Frechdachs', mouse: 'Hüpfkaninchen', modem: 'Miaukatze', printer: 'Buddler', monitor: 'Schlafmütze', tee: 'Ball', pager: 'Lauschkaninchen', stamp: 'Putzkatze', laser: 'Futternapf', ram: 'Bauhund', sector: 'Pfützen', side: 'Wind', virus: 'Kletten', workshop: 'Bauplatz', lock: 'Körbe', puzzle: 'Rätsel', defrag: 'Dackelsalat', scan: 'Maulwürfe', chain: 'Kartenkette', depth: 'Versteckspiel', flip: 'Wind dreht sich', cable: 'Leine', hot: 'Ameisen', mail: 'Küken', trial: 'Windrad', popup: 'Regenwolken', isdn: 'Wippe', twin: 'Zwei Schleifen', pipe: 'Kaninchenbau', finale: 'Rabatz, der letzte Frechdachs' };
 
 // Every way through the workshop, one stage longer each time. The two boards lead to two versions of all later stages.
 const WAYS = [0, 1].flatMap(v => STAGES.map((_, i) => STAGES.slice(0, i + 1).map(q => (q[v] || q[0]).id).join())).filter((w, i, all) => all.indexOf(w) === i);
-const wayName = w => { const ids = w.split(','); return part(ids.at(-1)).name + (ids.includes('pocket') && ids.at(-1) !== 'pocket' ? ' (with pocket board)' : ''); };
+const wayName = w => { const ids = w.split(','); return part(ids.at(-1)).name + (ids.includes('pocket') && ids.at(-1) !== 'pocket' ? ' (mit Baumhaus)' : ''); };
 
-// game: { level(), jump(log), change(fn), win(), crash(), map(), kind(k) } supplied by main.js
+// game: { level(), jump(log), change(fn), win(), crash(), map(), kind(k), card(id), nap() } supplied by main.js
+// The panel lies above everything. A button at the top opens it, every action closes it.
 export function createGod(box, game) {
-  box.innerHTML = `<h2>God mode</h2>
-    <div class="row"><label for="god-level">Level</label><input id="god-level" type="number" min="1" max="999" inputmode="numeric"><button data-god="go">Go</button><button data-god="prev">-1</button><button data-god="next">+1</button></div>
-    <div class="row"><label for="god-from">Jump to</label><select id="god-from"><option value="">Pick a feature</option>${Object.entries({ ...FROM, rewind: REWIND_FROM, attic: TRAINER_FROM }).sort((a, b) => a[1] - b[1]).map(([k, n]) => `<option value="${n}">${n}: ${LABEL[k]}</option>`).join('')}</select></div>
-    <div class="row"><label for="god-kind">Node</label><select id="god-kind"><option value="">Pick a kind</option>${Object.entries(KINDS).map(([k, { name }]) => `<option value="${k}">${name}</option>`).join('')}</select><button data-god="map">Map</button></div>
-    <div class="row"><label for="god-stage">Workshop</label><select id="god-stage"><option value="">Not explained yet</option>${WAYS.map(w => `<option value="${w}">${wayName(w)}</option>`).join('')}</select></div>
-    <div class="row"><label><input id="god-cards" type="checkbox" checked> Typical cards for that level</label><label><input id="god-safe" type="checkbox"> Never crash</label></div>
-    <div class="row"><button data-god="win">Win level</button><button data-god="crash">Crash</button><button data-god="again">New board</button><button data-god="energy">Charge all tools</button><button data-god="cool">Heat 0°</button><button data-god="hot">Heat 90°</button><button data-god="leave">Leave</button></div>
-    <p>Separate saved game. Your real game is untouched.</p>`;
+  const pick = (id, name, list) => `<div class="row"><label for="god-${id}">${name}</label><select id="god-${id}"><option value="">Wähle</option>${list.map(([v, text]) => `<option value="${v}">${text}</option>`).join('')}</select></div>`;
+  const buttons = list => `<div class="row">${Object.entries(list).map(([k, name]) => `<button data-god="${k}">${name}</button>`).join('')}</div>`;
+  box.innerHTML = `<h2>Testmodus</h2><p>Eigener Spielstand. Das echte Spiel bleibt, wie es ist.</p>
+    <h3>Level</h3>
+    <div class="row"><label for="god-level">Level</label><input id="god-level" type="number" min="1" max="999" inputmode="numeric"><button data-god="go">Los</button><button data-god="prev">−1</button><button data-god="next">+1</button></div>
+    ${pick('from', 'Neues', Object.entries({ ...FROM, rewind: REWIND_FROM, attic: TRAINER_FROM }).sort((a, b) => a[1] - b[1]).map(([k, n]) => [n, `${n}: ${LABEL[k]}`]))}
+    ${pick('kind', 'Ort', Object.entries(KINDS).map(([k, { name }]) => [k, name]))}
+    ${pick('stage', 'Bauplatz', WAYS.map(w => [w, wayName(w)]))}
+    ${pick('card', 'Sticker', CARDS.map(c => [c.id, `${c.name}: ${c.text(1)}`]))}
+    <div class="row"><label><input id="god-cards" type="checkbox" checked> Passende Sticker</label><label><input id="god-safe" type="checkbox"> Nie Pause</label></div>
+    ${buttons({ win: 'Gewinnen', crash: 'Pause', again: 'Neues Feld', energy: 'Alle Helfer voll', cool: 'Trubel 0', hot: 'Trubel 90', map: 'Karte', book: 'Alle Rätsel' })}
+    <h3>Nickerchen</h3>
+    ${buttons({ dusk: 'Abendlicht', tired: 'Müde: Frage', sleep: 'Einschlafen', wake: 'Aufwachen' })}
+    <h3>Lernen und bewegen</h3>
+    ${buttons({ sum: 'Rechnen', read: 'Lesen', write: 'Schreiben', walk: 'Gassi gehen', hunt: 'Farben suchen', gift: 'Flitzer geschenkt' })}
+    ${buttons({ close: 'Schließen', leave: 'Testmodus verlassen' })}`;
+  const open = document.createElement('button');
+  open.id = 'god-open'; open.textContent = 'Test';
+  open.addEventListener('click', () => { box.hidden = !box.hidden; $('god-level').value = game.level(); });
+  document.body.append(open);
   const $ = id => document.getElementById(id);
   const jump = n => game.jump([...history(Math.max(1, Math.min(999, Math.floor(n) || 1)), $('god-cards').checked, Math.floor(Math.random() * 2 ** 31)), ...$('god-stage').value.split(',').filter(Boolean).map(id => ({ build: id }))]);
   const act = {
@@ -36,13 +50,20 @@ export function createGod(box, game) {
     energy: () => game.change(s => { s.energy = MAX_ENERGY; s.chips = Math.max(s.chips || 0, FULL); s.robot = s.mind = s.rewound = 0; }),
     cool: () => game.change(s => { s.heat = 0; }),
     hot: () => game.change(s => { s.heat = 90; }),
+    book: () => { location.hash = 'god-puzzles'; },
     leave: () => { location.hash = ''; },
   };
-  box.addEventListener('click', e => act[e.target.closest('[data-god]')?.dataset.god]?.());
-  $('god-level').addEventListener('keydown', e => { if (e.key === 'Enter') act.go(); });
-  $('god-from').addEventListener('change', e => { if (e.target.value) jump(e.target.value); e.target.value = ''; });
-  $('god-kind').addEventListener('change', e => { if (e.target.value) game.kind(e.target.value); e.target.value = ''; });
-  $('god-stage').addEventListener('change', () => jump(Math.max(FROM.workshop, game.level())));   // new board with that stage
-  box.hidden = false;
+  const study = kind => () => game.nap().study(Array(kind === 'write' ? 8 : 5).fill(kind));   // 8: every word once
+  const run = fn => { box.hidden = true; game.nap().quit(); fn(); };
+  box.addEventListener('click', e => {
+    const id = e.target.closest('[data-god]')?.dataset.god;
+    if (id === 'close') box.hidden = true;
+    else if (id) run(act[id] || game.nap()[id] || study(id));
+  });
+  $('god-level').addEventListener('keydown', e => { if (e.key === 'Enter') run(act.go); });
+  $('god-from').addEventListener('change', e => { const n = e.target.value; if (n) run(() => jump(n)); e.target.value = ''; });
+  $('god-kind').addEventListener('change', e => { const k = e.target.value; if (k) run(() => game.kind(k)); e.target.value = ''; });
+  $('god-stage').addEventListener('change', () => run(() => jump(Math.max(FROM.workshop, game.level()))));   // new board with that stage
+  $('god-card').addEventListener('change', e => { const id = e.target.value; if (id) run(() => game.card(id)); e.target.value = ''; });
   return { get safe() { return $('god-safe').checked; } };
 }

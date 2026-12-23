@@ -5,8 +5,9 @@ import { DISK } from './engine.js';
 import { lessons, ORDER } from './learn.js';
 import { walk, canWalk, STEPS } from './walk.js';
 import { hunt, canHunt } from './hunt.js';
+import { GOD } from './progress.js';
 
-const KEY = 'pfotentrubel.nap', MIN = 60000;
+const KEY = GOD ? 'pfotentrubel.god-nap' : 'pfotentrubel.nap', MIN = 60000;
 export const LIMITS = [0, 10, 15, 20, 30], RESTS = [5, 10, 30, 0], TASKS = [0, 10, 20, 100];   // minutes. limit 0: off, rest 0: until the next morning. tasks: highest number in sums, 0: no tasks
 export const DUSK = 2 * MIN, EXTRA = 3 * MIN, MORE = 5 * MIN, MORNING = 6;   // evening light before the nap, time to finish a level after the limit, time won with tasks, hour of waking up
 const IDLE = MIN;   // without a tap for so long nobody plays
@@ -35,7 +36,7 @@ export function createNap({ audio, busy, between, yawn, gift }) {
   const box = document.createElement('section'), light = document.createElement('div');
   box.id = 'nap'; box.hidden = true; light.id = 'dusk';
   document.body.append(light, box);
-  const others = () => [...document.body.children].filter(el => el !== box && el !== light);
+  const others = () => [...document.body.children].filter(el => el !== box && el !== light && !el.id.startsWith('god'));
 
   function show(look, html, handlers) {
     box.className = look; box.innerHTML = html; box.hidden = false;
@@ -62,7 +63,7 @@ export function createNap({ audio, busy, between, yawn, gift }) {
     show('ask tired', `<h2>Alle werden müde</h2><img class="friends" src="${url(team(1))}" alt="Eine Katze, ein Hund und ein Kaninchen">${bello(`Hilfst du uns? Schaffst du ${ORDER.length} Aufgaben? Dann bleiben wir noch ${MORE / MIN} Minuten wach!`)}<button class="go" data-do="go">Ja, ich helfe!</button><button data-do="bed">Nein, gute Nacht!</button>`,
       { bed: goToBed, go: () => study(goToBed, () => { write(stayUp(read(), Date.now())); thanks(`Danke! Jetzt sind wir noch ${MORE / MIN} Minuten wach.`, close); }) });
   }
-  const study = (stop, done) => lessons({ show, box, audio, max: read().tasks || 20, stop, done });
+  const study = (stop, done, order) => lessons({ show, box, audio, max: read().tasks || 20, stop, done, order });
   function thanks(text, then, art = '') {
     audio.play('win');
     show('ask', `<h2>Super gemacht!</h2>${art || `<img class="friends" src="${url(team(0))}" alt="">`}${bello(text)}<button class="go" data-do="go">Weiter</button>`, { go: then });
@@ -73,18 +74,19 @@ export function createNap({ audio, busy, between, yawn, gift }) {
     thanks('Das war schön! Nachher wartet ein Flitzer auf dich.', back, `<img class="prize" src="${url(headArt)}" alt="">`);
   }
   const sorry = (title, text, back) => show('ask', `<h2>${title}</h2>${bello(text)}<button class="go" data-do="back">Zurück</button>`, { back });
-  const search = (back, real) => hunt({ show: (html, handlers) => show('ask hunt', html, handlers), box, audio, bello, stop: back, done: () => reward(back, real), fail: () => sorry('Farben suchen', 'Hier darf ich leider nicht durch die Kamera schauen.', back) });
+  const search = (back, real) => hunt({ show: (html, handlers) => show('ask hunt', html, handlers), box, audio, bello, stop: back, done: () => reward(back, real), fail: () => box.querySelector('.lens') && sorry('Farben suchen', 'Hier darf ich leider nicht durch die Kamera schauen.', back) });
   // A walk in the nap: real steps, and a runner waits on the board afterwards.
   function stroll(back, real) {
     show('ask walk', `<h2>Gassi gehen</h2><div class="way"><img src="${url(tiles[DISK])}" alt=""></div><p class="big" role="status"><b>0</b> von ${STEPS} Schritten</p>${bello('Geh mit mir spazieren! Halte das Handy gut fest. Schau nach vorn, nicht aufs Handy.')}<button data-do="back">Zurück</button>`, { back: () => { stop(); back(); } });
     const stop = walk(n => {
+      if (!box.querySelector('.way')) return stop();
       if (Math.floor(n / 10) > Math.floor(+box.querySelector('b').textContent / 10)) audio.play('tick', { size: 8 });
       box.querySelector('b').textContent = Math.min(STEPS, n);
       box.style.setProperty('--walk', Math.min(1, n / STEPS));
       if (n < STEPS) return;
       stop();
       reward(back, real);
-    }, () => sorry('Gassi gehen', 'Hier kann ich deine Schritte leider nicht zählen.', back));
+    }, () => box.querySelector('.way') && sorry('Gassi gehen', 'Hier kann ich deine Schritte leider nicht zählen.', back));
     box.style.setProperty('--walk', 0);
   }
 
@@ -100,9 +102,9 @@ export function createNap({ audio, busy, between, yawn, gift }) {
     show('sheet', `<h2>Zeit für ein Nickerchen</h2><p>Nach der Spielzeit werden die Tiere müde. Das Level darf noch fertig werden, höchstens ${EXTRA / MIN} Minuten lang.</p>
       <h3>Spielzeit in Minuten</h3>${row('limit', LIMITS, 'Spielzeit')}${n.limit ? `<h3>Nickerchen in Minuten</h3>${row('rest', RESTS, 'Nickerchen')}<h3>Aufgaben für ${MORE / MIN} Minuten mehr, Rechnen bis</h3>${row('tasks', TASKS, 'Aufgaben')}` : ''}
       ${canHunt() ? `<h3>Kamera für die Farbensuche</h3>${row('camera', [0, 1], 'Kamera')}<p>Das Bild bleibt auf diesem Gerät. Es wird nicht gespeichert.</p>` : ''}
-      <h3>Ausprobieren</h3><div class="row"><button data-do="study">Aufgaben</button>${canWalk() ? '<button data-do="walk">Gassi gehen</button>' : ''}${n.camera && canHunt() ? '<button data-do="hunt">Farben suchen</button>' : ''}</div>
+      <h3>Ausprobieren</h3><div class="row"><button data-do="study">Aufgaben</button>${canWalk() ? '<button data-do="walk">Gassi gehen</button>' : ''}${n.camera && canHunt() ? '<button data-do="hunt">Farben suchen</button>' : ''}${GOD ? '' : '<button data-do="god">Testmodus</button>'}</div>
       ${asleep(n, Date.now()) ? '<button data-do="wake">Jetzt aufwecken</button>' : ''}<button class="go" data-do="done">Fertig</button>`,
-    { limit: v => set({ limit: +v }), rest: v => set({ rest: +v }), tasks: v => set({ tasks: +v }), study: () => study(() => setUp(back), () => thanks('Alle Aufgaben sind geschafft!', () => setUp(back))), walk: () => stroll(() => setUp(back)), camera: v => { write({ ...n, camera: +v }); setUp(back); }, hunt: () => search(() => setUp(back)), wake: () => { write({ ...read(), from: 0 }); wake(); }, done: () => asleep(read(), Date.now()) ? sleep() : back === sleep ? wake() : back() });
+    { limit: v => set({ limit: +v }), rest: v => set({ rest: +v }), tasks: v => set({ tasks: +v }), study: () => study(() => setUp(back), () => thanks('Alle Aufgaben sind geschafft!', () => setUp(back))), walk: () => stroll(() => setUp(back)), camera: v => { write({ ...n, camera: +v }); setUp(back); }, hunt: () => search(() => setUp(back)), god: () => { location.hash = 'god'; }, wake: () => { write({ ...read(), from: 0 }); wake(); }, done: () => asleep(read(), Date.now()) ? sleep() : back === sleep ? wake() : back() });
   }
 
   function tick() {
@@ -121,5 +123,15 @@ export function createNap({ audio, busy, between, yawn, gift }) {
   }
   for (const e of ['pointerdown', 'pointermove', 'keydown']) addEventListener(e, () => { touched = Date.now(); }, true);
   setInterval(tick, 1000); tick();
-  return { parents: () => parents(close) };
+  const set = change => write({ ...read(), limit: read().limit || LIMITS[1], extra: false, from: 0, ...change });
+  const test = {   // for god mode
+    quit: () => { if (box.hidden) return; write({ ...read(), limit: 0, from: 0 }); box.innerHTML = ''; close(); },
+    dusk: () => set({ played: (read().limit || LIMITS[1]) * MIN - DUSK / 4, seen: Date.now() }),
+    tired: () => { set({ seen: Date.now() }); offer(); },
+    sleep: () => { set({}); goToBed(); },
+    wake: () => { write({ ...read(), limit: 0, from: 0 }); wake(); },
+    study: order => study(close, () => thanks('Alle Aufgaben sind geschafft!', close), order),
+    walk: () => stroll(close), hunt: () => search(close), gift: () => write({ ...read(), gift: true }),
+  };
+  return { parents: () => parents(close), test };
 }

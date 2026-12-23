@@ -136,7 +136,6 @@ function screen(html, handlers, look = '') {
   o.className = look;
   o.innerHTML = html; o.hidden = false; o.scrollTop = 0;
   o.onclick = e => { const b = e.target.closest('button'); if (b) { audio.start(); handlers[b.dataset.do]?.(b.dataset.id); } };
-  if (GOD) scrollTo(0, 0);
   (o.querySelector('.go:enabled') || o.querySelector('button'))?.focus({ preventScroll: true });
 }
 const close = () => { audio.scene(); $('over').hidden = true; $('board').focus({ preventScroll: true }); };
@@ -756,7 +755,6 @@ $('board').addEventListener('keydown', e => {
 $('tools').addEventListener('click', e => { const b = e.target.closest('[data-tool]'); if (b) { audio.start(); arm(b.dataset.tool); } });
 $('slots').addEventListener('click', () => { if (!pause()) hand(); });
 for (const [id, art] of Object.entries(icons)) $(id).insertAdjacentHTML('afterbegin', pic(art));
-if (GOD) document.body.className = 'god';
 $('help').addEventListener('click', () => {
   audio.start();
   if (locked()) return;
@@ -784,7 +782,7 @@ addEventListener('hashchange', () => { if ((location.hash === '#god') !== GOD ||
 if (GOD) {
   const { createGod } = await import('./god.js');
   const ready = fn => () => { if (!busy && S()) { guide.close(); close(); fn(S()); } };
-  god = createGod($('god'), {
+  const game = {
     level: () => progress().level,
     jump: log => { if (busy) return; clearTimeout(later); guide.close(); save.game = { ...fresh(), log: log || save.game.log }; startLevel(); },
     map: () => { if (busy || derive(save.game.log).level < MAP_FROM) return; delete save.game.replay; banner(); clearTimeout(later); guide.close(); save.game.log = save.game.log.filter((e, i, l) => i <= l.findLastIndex(q => 'win' in q) || !('node' in e || e.crash || e.plug)); save.game.run = null; store(save); atlas.open(); },
@@ -792,18 +790,22 @@ if (GOD) {
     kind: kind => {
       if (busy) return;
       let n = Math.max(FORK_FROM, progress().level);
-      while (single(n) || (kind === 'repair' && n % 5 === 0)) n++;
-      const log = history(n, true, n);
+      while (single(n)) n++;
+      let log = history(n, true, n);
       for (let seed = 1; ; seed++) {
+        if (seed > 300) { do n++; while (single(n)); log = history(n, true, n); seed = 1; }   // never comes in this level
         const at = stepAt(seed, n).nodes.findIndex(q => q.kind === kind);
         if (at < 0 || nodeAt(seed, [...log, { node: at }], n).kind !== kind) continue;
         clearTimeout(later); guide.close(); save.game = { ...fresh(), seed, log: [...log, { node: at }] }; return startLevel();
       }
     },
+    card: id => { const { log } = save.game; if (levelOf(derive(log).cards, id) < card(id).max) game.jump([...log, { card: id }]); },
+    nap: () => nap.test,
     change: fn => ready(s => { fn(s); store(save); hud(s); })(),
     win: ready(s => { s.goals = []; finish(); }),
     crash: ready(s => { s.heat = 100; finish(); }),
-  });
+  };
+  god = createGod($('god'), game);
 }
 
 // ---------- Start ----------
@@ -818,6 +820,6 @@ const nap = createNap({ audio, busy: () => busy, between: () => !guide.open && (
   const s = S(), free = DAILY || BOOK || locked() || E.bonus(s) ? [] : s.grid.flatMap((c, i) => c && E.plain(c) && !c.s ? [i] : []);
   if (!free.length) return false;
   s.grid[free[Math.floor(Math.random() * free.length)]].s = 'row';
-  store(save); view.show(s); view.announce('Bello schenkt dir einen Flitzer!'); audio.play('made');
+  store(save); view.show(s); view.announce('Ein Flitzer für dich!'); audio.play('made');
   return true;
 } });

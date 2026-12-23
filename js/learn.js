@@ -67,15 +67,15 @@ export const written = (c, at) => at.stroke >= LETTERS[c].length;
 
 // ---------- Screens ----------
 // show(look, html, handlers) puts a screen up, box holds it. max: highest number in sums. done: all tasks are solved, stop: the child does not want to go on.
-export function lessons({ show, box, audio, max, done, stop }) {
+export function lessons({ show, box, audio, max, done, stop, order = ORDER }) {
   const reads = shuffled(READ), words = shuffled(WORDS);
   const pic = (c, more = '') => `<img src="${url(c)}" alt="" ${more}>`;
   let solved = 0, air = false;   // air: the phone writes instead of the finger
-  const frame = (html, handlers) => show('task', `<i class="dots" aria-label="${solved} von ${ORDER.length} geschafft">${ORDER.map((_, k) => `<i${k < solved ? ' class="on"' : ''}></i>`).join('')}</i>${html}<button class="stop" data-do="stop">Aufhören</button>`, { stop, ...handlers });
+  const frame = (html, handlers) => show('task', `<i class="dots" aria-label="${solved} von ${order.length} geschafft">${order.map((_, k) => `<i${k < solved ? ' class="on"' : ''}></i>`).join('')}</i>${html}<button class="stop" data-do="stop">Aufhören</button>`, { stop, ...handlers });
   function next(clean = true) {   // a task with a mistake is not lost, there is just another one
     if (clean) solved++;
     audio.play('made');
-    solved < ORDER.length ? ask() : done();
+    solved < order.length ? ask() : done();
   }
   // Tapping the right answer: a wrong one goes away, and Bello helps.
   function choose(html, list, right, help) {
@@ -100,7 +100,7 @@ export function lessons({ show, box, audio, max, done, stop }) {
       choose(`<p>Welches Bild passt?</p><h2>${text}</h2>`, shuffled([t, ...others.map(([k]) => k)]).map(k => [k, pic(tiles[k])]), t, 'Lies noch mal ganz langsam.');
     },
     write() { const [word, art] = words.pop(); if (!words.length) words.push(...shuffled(WORDS)); trace(word, art(), 0); },
-  })[ORDER[solved]]();
+  })[order[solved]]();
   function trace(word, art, n) {
     const c = word[n];
     frame(`<div class="word">${pic(art)}${[...word].map((q, k) => `<b class="${k < n ? 'on' : k === n ? 'at' : ''}">${q}</b>`).join('')}</div><canvas width="600" height="600" role="img" aria-label="Buchstabe ${c} zum Nachfahren"></canvas><p role="status"></p>${canWalk() ? '<button data-do="air"></button>' : ''}`, { air: () => { air = !air; mode(); } });

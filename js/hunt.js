@@ -38,6 +38,7 @@ export function hunt({ show, box, audio, bello, stop, done, fail }) {
     box.style.setProperty('--want', wanted[found].c);
   };
   const look = () => {
+    if (!video.isConnected) return end(() => { /* another screen is up already */ });
     const now = performance.now(), dt = Math.min(300, now - last), { videoWidth: w, videoHeight: h } = video, part = Math.min(w, h) / 2;   // the circle on the screen shows this part, too
     last = now;
     if (!part) return;

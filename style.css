@@ -153,7 +153,6 @@ nav .atto { width: 32px; height: 32px; }
 #over > * { flex: none; max-width: 100%; }
 #over > :first-child { margin-top: auto; }
 #over > :last-child:not(.bar, .arrive) { margin-bottom: 16px; }
-.god #over { position: absolute; bottom: auto; height: 100dvh; padding-inline: 12px; }   /* the panel below stays within reach */
 .row { display: flex; gap: var(--gap); flex-wrap: wrap; justify-content: center; }
 .bar { position: sticky; bottom: 0; z-index: 1; width: 100%; margin-top: auto; padding: var(--gap) 0 12px; display: flex; flex-wrap: wrap; gap: var(--gap); background: var(--dark); }
 .bar button { flex: 1 1 140px; min-height: 48px; }
@@ -422,7 +421,6 @@ dd { margin: 0; text-align: right; color: var(--accent); }
   #case > * { grid-column: 2; }
   #tools:is(.five, .six) { grid-auto-flow: row; grid-template-columns: repeat(3, 1fr); }
   #screen { grid-area: 1 / 1 / 9 / 2; margin: 0 0 0 -10px; align-self: start; }
-  .god #case { min-height: 100dvh; }
   body:has(#over[hidden]) #earned { inset: auto 24px 4px auto; }   /* the free corner, not the board */
 }
 @media (min-aspect-ratio: 1/1) and (min-height: 600px) {
@@ -443,7 +441,11 @@ dd { margin: 0; text-align: right; color: var(--accent); }
   .grid { grid-template-columns: repeat(4, 1fr); }
   .grid button:first-child:nth-last-child(odd) { grid-column: auto; }
 }
-#god { background: #1f7f73; color: #fff; padding: 10px; border-radius: 4px; display: grid; gap: 8px; }
+#god { position: fixed; inset: 0; z-index: 20; overflow-y: auto; background: #1f7f73; color: #fff; padding: 16px max(16px, 50vw - 260px); align-content: start; display: grid; gap: 8px; }
+#god[hidden] { display: none; }
+#god h3 { margin-top: 8px; font-size: var(--text); }
+#god-open { position: fixed; left: 50%; top: 0; translate: -50% 0; z-index: 21; min-width: 56px; min-height: 40px; padding: 4px 8px; color: #fff; background: #1f7f73; border: 2px solid #fff; border-top: 0; border-radius: 0 0 12px 12px; }
+#god:not([hidden]) ~ #god-open { display: none; }
 #god h2 { font-size: 26px; line-height: 1; }
 #god .row { justify-content: flex-start; align-items: center; }
 #god button { min-width: 44px; padding: 4px 10px; }

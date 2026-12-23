@@ -12,7 +12,7 @@ Then open http://localhost:8000. Opening `index.html` directly does not work, be
 
 ## Hidden pages
 
-`#daily` level of the day, `#puzzles` puzzle book, `#god` test mode with any level, `#god-puzzles` puzzle book with everything open.
+`#daily` level of the day, `#puzzles` puzzle book, `#god` test mode with any level, sticker, nap and task (also in the settings for parents), `#god-puzzles` puzzle book with everything open.
 
 ## Rules from Disk Fever
 
