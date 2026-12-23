@@ -4,6 +4,8 @@ import { AWARDS } from '../js/awards.js';
 import { card } from '../js/cards.js';
 import { build } from '../js/levels.js';
 import { FROM, use, move, moves, won, TOOLS, PAIRS } from '../js/engine.js';
+import { WARES, CHARGE, refused } from '../js/map.js';
+import { begin } from '../js/replay.js';
 import { BACKUPS, derive, fallBack, history, played, toCode, fromCode, FINAL } from '../js/progress.js';
 
 const wins = n => Array.from({ length: n }, () => ({ win: 10 }));
@@ -100,5 +102,20 @@ for (const ids of Object.values(PAIRS)) {
   assert.deepEqual(fromCode(code([7, log, 2, 5])).awards, []);   // code from before achievements
   for (const bad of [['x'], ['<img>'], [1], [null], 'spark', { 0: 'spark' }, 5, null, ['constructor']]) assert.equal(fromCode(code([7, log, 2, 5, bad])), null, JSON.stringify(bad));
   for (const e of [{}, null, 'win', { lost: '3' }, { lost: -1 }, { skip: 1, win: '<img>' }, { end: 1 }, { buy: 0 }, { start: '1' }, { win: 1, end: '<b>' }, { win: 1, x: 1 }, { win: 1, constructor: 1 }, { card: 'nope' }]) assert.equal(fromCode(code([7, [e], 2, 5])), null, JSON.stringify(e));
+}
+// Learning stars: apart from the score, they change no board and no open choice of a sticker, and buy only what is used up.
+{
+  const p = log => derive(log), base = [...wins(11), { crash: 1 }], stars = [...base, { earn: 25 }];
+  assert(p(stars).stars === 25 && p(stars).score === p(base).score && p(stars).level === 12);
+  const spent = [...stars, { fee: WARES.fix.fee, fix: 1 }, { fee: WARES.charge.fee, charge: 1 }, { fee: WARES.runner.fee }];
+  assert(p(spent).stars === 2 && p(spent).backups === p(base).backups + 1 && p(spent).charged && p(spent).cards.length === 0);
+  assert.equal(derive([{ win: 1 }, { win: 1 }, { win: 1 }, { win: 1 }, { earn: 3 }]).choosing, derive(wins(4)).choosing);
+  assert.deepEqual(begin(7, spent).grid, begin(7, base).grid, 'the same board as without');
+  assert.equal(begin(7, spent).energy, begin(7, base).energy + CHARGE);
+  assert(!p([...spent, { win: 1 }]).charged, 'the bones are for one level');
+  const code = log => fromCode(toCode({ game: { seed: 1, log }, best: { level: 12, score: 1 }, awards: [] }));
+  assert.deepEqual(code(spent).game.log, spent);
+  for (const bad of [{ earn: 0 }, { earn: -1 }, { fee: 1 }, { fee: WARES.runner.fee, fix: 1 }, { fee: WARES.fix.fee }, { fee: WARES.fix.fee, card: 'fan' }, { fix: 1 }]) assert.equal(code([...base, bad]), null, JSON.stringify(bad));
+  assert(!refused('fix', p(base)) && refused('fix', p(wins(11))) && refused('charge', p(wins(3))) && !refused('charge', p(base)) && refused('charge', p(spent)) && refused('runner', p(base), true) && !refused('runner', p(base), false));
 }
 console.log(`${AWARDS.length} achievements, save codes and closing scene: ok`);

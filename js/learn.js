@@ -105,8 +105,8 @@ export function rate(c, ink) {
 }
 
 // ---------- Screens ----------
-// show(look, html, handlers) puts a screen up, box holds it. max: highest number in sums. done: all tasks are solved, stop: the child does not want to go on.
-export function lessons({ show, box, audio, max, done, stop, order: plan = mixed(AMOUNT) }) {
+// show(look, html, handlers) puts a screen up, box holds it. max: highest number in sums. done: all tasks are solved, stop: the child does not want to go on, star: one more task is solved.
+export function lessons({ show, box, audio, max, done, stop, star = () => {}, order: plan = mixed(AMOUNT) }) {
   const reads = shuffled(READ), words = shuffled(WORDS);
   const pic = (c, more = '') => `<img src="${url(c)}" alt="" ${more}>`;
   const order = [...plan];
@@ -118,7 +118,7 @@ export function lessons({ show, box, audio, max, done, stop, order: plan = mixed
     ask();
   }
   function next(clean = true) {   // a task with a mistake is not lost, there is just another one
-    if (clean) solved++;
+    if (clean) { solved++; star(); }
     audio.play('right');
     solved < order.length ? ask() : done();
   }

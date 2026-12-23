@@ -125,6 +125,14 @@ export function deals(seed, p) {
     ...(p.built.length && nextStage(p.built) ? [{ id: 'chips', pay: 1200 * n, chips: TRADE, name: `${TRADE} Holz`, text: `Zum Bauen: ${nextStage(p.built).map(q => q.name).join(' oder ')}.` }] : []),
   ];
 }
+// What learning stars buy: { fee: stars } in the log. Only things that are used up, so nobody gets stronger for good and the levels stay as hard as they are.
+export const WARES = {
+  runner: { fee: 5, name: 'Flitzer', text: 'Er wartet im nächsten Level auf dich.' },
+  charge: { fee: 8, name: 'Knochentüte', text: `Du bekommst ${CHARGE} Knochen für die Helfer.` },
+  fix: { fee: 10, name: 'Herz', text: 'Du hast gleich ein Herz mehr.' },
+};
+// Why a thing cannot be had now, or nothing. waiting: no room for one more runner.
+export const refused = (id, p, waiting) => id === 'runner' ? waiting && 'Es warten schon genug.' : id === 'charge' ? p.level < FROM.tools ? `Ab Level ${FROM.tools}.` : isBonus(p.level) ? 'Erst im nächsten Level.' : p.charged && 'Du hast schon eine.' : p.backups >= p.hearts && 'Du hast schon alle Herzen.';
 // Is the player still standing at a trader without a deal?
 export function trading(seed, log) {
   const at = log.findLastIndex(e => 'win' in e);

@@ -4,8 +4,9 @@ import { atto, team, headArt, tiles, url } from './sprites.js';
 import { DISK } from './engine.js';
 import { lessons, AMOUNT, GAMES, mixed } from './learn.js';
 import { walk, canWalk, STEPS } from './walk.js';
-import { hunt, canHunt } from './hunt.js';
+import { hunt, canHunt, FINDS } from './hunt.js';
 import { GOD } from './progress.js';
+import { WARES } from './map.js';
 
 const KEY = globalThis.location?.hash?.startsWith('#god') ? 'pfotentrubel.god-nap' : 'pfotentrubel.nap', MIN = 60000;
 export const LIMITS = [0, 10, 15, 20, 30], RESTS = [5, 10, 30, 60, 120, 240, 480, 0], TASKS = [0, 10, 20, 100, 1000], EARLY = [0, 6, 7, 8, 9], LATE = [0, 18, 19, 20, 21];   // minutes. limit 0: off, rest 0: until the next morning. tasks: highest number in sums, 0: no tasks. early, late: hours between which the animals are awake, 0: any time
@@ -39,8 +40,8 @@ export const spend = (n, now, dt) => ({ ...n, ...(n.seen && now >= wakesAt(n.see
 export const lieDown = (n, now) => ({ ...n, played: 0, seen: now, from: now });
 export const given = n => ({ ...n, gift: Math.min(GIFTS, Number(n.gift) + 1) });   // a runner more. Older records say true or false
 
-// busy: tiles are moving, between: nothing would be interrupted now, yawn: one animal on the board yawns, gift: puts a runner on the board, false when there is no board for it now.
-export function createNap({ audio, busy, between, yawn, gift }) {
+// busy: tiles are moving, between: nothing would be interrupted now, yawn: one animal on the board yawns, gift: puts a runner on the board, false when there is no board for it now. purse: the learning stars, { count(), earn(n), refused(id, full), buy(id), art }.
+export function createNap({ audio, busy, between, yawn, gift, purse }) {
   let memory = FRESH, last = Date.now(), touched = last, yawned = 0, shift = 0;   // memory: stands in when the browser does not store anything. shift: the test mode moves the clock
   const clock = () => Date.now() + shift;
   const read = () => { try { return { ...FRESH, ...JSON.parse(localStorage.getItem(KEY)) }; } catch { return memory; } };
@@ -77,7 +78,7 @@ export function createNap({ audio, busy, between, yawn, gift }) {
 
   const bello = text => `<p class="bello"><i style="background-image:url(${url(atto)})"></i>${text}</p>`;
   function goToBed() { write(lieDown(read(), clock())); audio.scene('musik-traum'); audio.play('spray'); sleep(); }
-  const study = (stop, done, order) => lessons({ show, box, audio, max: read().tasks || 20, stop, done, order });
+  const study = (stop, done, order, star) => lessons({ show, box, audio, max: read().tasks || 20, stop, done, order, star });
   function thanks(text, then, art = '') {
     audio.play('win');
     show('ask', `<h2>Super gemacht!</h2>${art || `<img class="friends" src="${url(team(0))}" alt="">`}${bello(text)}<button class="go" data-do="go">Weiter</button>`, { go: then });
@@ -91,19 +92,25 @@ export function createNap({ audio, busy, between, yawn, gift }) {
     });
     return true;
   }
+  const counted = n => `${n} ${n === 1 ? 'Lernstern' : 'Lernsterne'}`;
   function games() {   // the time to play stands still in here, like on every screen of this box
     const list = Object.entries(GAMES).filter(([id]) => id !== 'turn' || canWalk());
-    show('ask', `<h2>Lernspiele</h2><p>Für ${AMOUNT} Aufgaben bekommst du einen Flitzer!</p><div class="games">${list.map(([id, name]) => `<button data-do="play" data-id="${id}">${name}</button>`).join('')}${canWalk() ? '<button data-do="walk">Gassi gehen</button>' : ''}${read().camera && canHunt() ? '<button data-do="hunt">Farben suchen</button>' : ''}<button class="go" data-do="play" data-id="">Gemischt</button></div><button class="stop" data-do="back">Zurück</button>`,
-      { back: close, walk: () => stroll(games, true), hunt: () => search(games, true), play: id => study(games, () => { write(given(read())); thanks('Du hast alle Aufgaben geschafft! Ein Flitzer wartet auf dich.', games, `<img class="prize" src="${url(headArt)}" alt="">`); }, id ? Array(AMOUNT).fill(id) : undefined) });
+    show('ask', `<h2>Lernspiele</h2><p>Du hast <b>${counted(purse.count())}</b>.</p><div class="games"><button data-do="shop">Sterne eintauschen</button>${list.map(([id, name]) => `<button data-do="play" data-id="${id}">${name}</button>`).join('')}${canWalk() ? '<button data-do="walk">Gassi gehen</button>' : ''}${read().camera && canHunt() ? '<button data-do="hunt">Farben suchen</button>' : ''}<button class="go" data-do="play" data-id="">Gemischt</button></div><button class="stop" data-do="back">Zurück</button>`,
+      { back: close, shop, walk: () => stroll(games, true), hunt: () => search(games, true), play: id => study(games, () => thanks(`Alles geschafft! Du hast jetzt ${counted(purse.count())}.`, games), id ? Array(AMOUNT).fill(id) : undefined, () => purse.earn(1)) });   // each task counts at once, so stopping loses nothing
+  }
+  function shop() {
+    const has = purse.count(), full = Number(read().gift) >= GIFTS;
+    show('ask', `<h2>Eintauschen</h2><p>Du hast <b>${counted(has)}</b>. Jede richtige Aufgabe bringt einen.</p><div class="wares">${Object.entries(WARES).map(([id, { fee, name, text }]) => { const no = purse.refused(id, full); return `<button data-do="buy" data-id="${id}" ${no || has < fee ? 'disabled' : ''}><img src="${url(purse.art[id])}" alt=""><b>${name}</b><span>${no || text}</span><em>${counted(fee)}</em></button>`; }).join('')}</div><button data-do="back">Zurück</button>`,
+      { back: games, buy: id => { purse.buy(id); if (id === 'runner') write(given(read())); audio.play('card'); shop(); } });
   }
   const awake = () => sleeping(read(), clock()) ? sleep() : wake();
-  function reward(back, real) {
-    if (real) write(given(read()));
-    thanks('Das war schön! Nachher wartet ein Flitzer auf dich.', back, `<img class="prize" src="${url(headArt)}" alt="">`);
+  function reward(back, real, stars) {
+    if (real) purse.earn(stars);
+    thanks(real ? `Das war schön! Du hast jetzt ${counted(purse.count())}.` : 'Das war schön!', back);
   }
   const sorry = (title, text, back) => show('ask', `<h2>${title}</h2>${bello(text)}<button class="go" data-do="back">Zurück</button>`, { back });
-  const search = (back, real) => hunt({ show: (html, handlers) => show('ask hunt', html, handlers), box, audio, bello, stop: back, done: () => reward(back, real), fail: () => box.querySelector('.lens') && sorry('Farben suchen', 'Hier darf ich leider nicht durch die Kamera schauen.', back) });
-  // A walk: real steps, and a runner waits on the board afterwards. The screen is black while the child walks, so there is nothing to look at. It comes back when the child stands still.
+  const search = (back, real) => hunt({ show: (html, handlers) => show('ask hunt', html, handlers), box, audio, bello, stop: back, done: () => reward(back, real, FINDS), fail: () => box.querySelector('.lens') && sorry('Farben suchen', 'Hier darf ich leider nicht durch die Kamera schauen.', back) });
+  // A walk: real steps for as many stars as a round of tasks. The screen is black while the child walks, so there is nothing to look at. It comes back when the child stands still.
   function stroll(back, real) {
     show('ask walk', `<h2>Gassi gehen</h2><div class="way"><img src="${url(tiles[DISK])}" alt=""></div><p class="big" role="status"><b>0</b> von ${STEPS} Schritten</p>${bello('Geh langsam mit mir spazieren! Lass das Handy an und steck es ein. Ich belle, wenn wir da sind.')}<p class="dark"></p><button data-do="back">Zurück</button>`, { back: () => { end(); back(); } });
     let still, warned = 0;
@@ -119,7 +126,7 @@ export function createNap({ audio, busy, between, yawn, gift }) {
       box.style.setProperty('--walk', Math.min(1, n / STEPS));
       if (n < STEPS) return;
       end();
-      reward(back, real);
+      reward(back, real, AMOUNT);
     }, () => box.querySelector('.way') && sorry('Gassi gehen', 'Hier kann ich deine Schritte leider nicht zählen.', back));
     box.style.setProperty('--walk', 0);
   }

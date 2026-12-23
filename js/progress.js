@@ -6,7 +6,7 @@ import { pick, FROM, NEW } from './engine.js';
 import { AWARDS } from './awards.js';
 import { shop, inOrder, part, MAX_CHIPS } from './workshop.js';
 import { stock, allowed, CHEATS } from './trainer.js';
-import { MAX_NODES, TRADE } from './map.js';
+import { MAX_NODES, TRADE, WARES } from './map.js';
 const OLD_FORK = 11;   // older saves had choices on the map from here on
 const HELPERS = ['rewind', 'mind', 'tumble', 'turn'];   // late tools and the two moves of the tumbling game, explained once
 export const GOD = globalThis.location?.hash === '#god';   // test mode, see god.js
@@ -17,7 +17,7 @@ export const FINAL = 100, BACKUPS = 5, MAX_SLOTS = 12, SAVE_POINT = 5;   // back
 
 // start: a new game from a later level begins with that many events nobody played.
 export const played = log => log[0]?.start ? log.slice(log[0].start + 1) : log;
-export const aside = e => !!(e.build || e.met || e.find || e.plug || e.learn || e.duo);   // can happen at any time and changes no board
+export const aside = e => !!(e.build || e.met || e.find || e.plug || e.learn || e.duo || e.earn || e.fee);   // can happen at any time and changes no board
 export function derive(log) {
   const wins = log.filter(e => 'win' in e).length;
   let nth = 0;
@@ -33,6 +33,7 @@ export function derive(log) {
     backups: since.reduce((b, e) => e.crash ? b - 1 : e.fix ? Math.min(BACKUPS, b + 1) : b, BACKUPS),   // fix: a repair shop brought one back
     allCrashes: log.reduce((s, e) => s + (e.crash || e.lost || 0), 0),   // lost: crashes from before a fall back to the save point
     score: log.reduce((s, e) => s + (e.win || 0) - (e.buy || 0) - (e.pay || 0), 0),   // pay: a deal with the trader
+    stars: log.reduce((s, e) => s + (e.earn || 0) - (e.fee || 0), 0), hearts: BACKUPS,   // learning stars: earn for tasks, fee for what they bought. Apart from the score, which grows with the levels
     choosing: 'win' in last && (picksCard(wins) || !!last.prize),   // prize: bonus game won
     built, mined, chips, ...stock(log),
     met: log.flatMap(e => e.met || []),   // tiles, late tools and stickers Atto has explained
@@ -91,10 +92,10 @@ export const toCode = ({ game, best, awards }) => PREFIX + btoa(JSON.stringify([
 export function fromCode(text) {   // returns null unless every part is valid
   const whole = v => Number.isSafeInteger(v) && v >= 0;
   const one = v => v === 1, known = v => !!card(v);
-  const kinds = { win: whole, skip: one, crash: one, rested: one, learn: one, duo: one, card: known, lost: whole, start: whole, buy: v => whole(v) && v > 0, pay: v => whole(v) && v > 0, node: v => whole(v) && v < MAX_NODES, build: v => !!part(v), find: v => whole(v) && v > 0, plug: v => CHEATS.some(c => c.id === v), met: v => [...Object.values(NEW), ...HELPERS].includes(v) || known(v) }, extras = { prize: one, end: one, fix: one, charge: one, trainer: one, out: known, chips: whole };
+  const kinds = { win: whole, skip: one, crash: one, rested: one, learn: one, duo: one, earn: v => whole(v) && v > 0, fee: v => Object.values(WARES).some(w => w.fee === v), card: known, lost: whole, start: whole, buy: v => whole(v) && v > 0, pay: v => whole(v) && v > 0, node: v => whole(v) && v < MAX_NODES, build: v => !!part(v), find: v => whole(v) && v > 0, plug: v => CHEATS.some(c => c.id === v), met: v => [...Object.values(NEW), ...HELPERS].includes(v) || known(v) }, extras = { prize: one, end: one, fix: one, charge: one, trainer: one, out: known, chips: whole };
   const valid = { ...kinds, ...extras };
   const amount = e => e.chips === undefined || 'lost' in e || ('win' in e && e.chips <= MAX_CHIPS) || ('pay' in e && e.chips === TRADE);
-  const deal = e => (!('fix' in e) || 'win' in e) && (!('charge' in e) || 'win' in e || 'pay' in e) && (!('pay' in e) || Object.keys(e).length === 2 && ['card', 'chips', 'charge'].some(k => k in e));
+  const deal = e => (!('fix' in e) || 'win' in e || e.fee === WARES.fix.fee) && (!('charge' in e) || 'win' in e || 'pay' in e || e.fee === WARES.charge.fee) && (!('fee' in e) || (e.fee === WARES.runner.fee ? Object.keys(e).length === 1 : Object.keys(e).length === 2 && ('fix' in e || 'charge' in e))) && (!('pay' in e) || Object.keys(e).length === 2 && ['card', 'chips', 'charge'].some(k => k in e));
   // Choices on the map: one per level, none before the traces split. Whether the node exists is up to route() in map.js, because the map may change with new features.
   const once = log => log.every((e, i) => {
     if (!('node' in e)) return true;
