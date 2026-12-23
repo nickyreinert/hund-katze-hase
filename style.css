@@ -482,6 +482,7 @@ dd { margin: 0; text-align: right; color: var(--accent); }
 #nap .friends { width: min(264px, 70vw); height: auto; }
 #nap:is(.night, .day) { padding-top: 116px; }   /* room for the moon */
 #nap.night { animation: nap 1.2s ease-out; color: #fff6df; background: linear-gradient(#232a5c, #4a4a8c 62%, #3f6b4a 62%); }
+#nap.night[data-why=early] { background: linear-gradient(#3a4585, #d98f7a 62%, #5b8a5a 62%); }   /* the morning is near */
 #nap.day { background: linear-gradient(#bfe6f7, #fff3d6 62%, #a9d67c 62%); }
 #nap .moon { position: absolute; left: calc(8% + var(--way, 0) * 76%); top: calc(64px - var(--way, 0) * (1 - var(--way, 0)) * 200px); width: 44px; height: 44px; border-radius: 50%; background: #ffe9a8; box-shadow: 0 0 24px #ffe9a880; transition: left 1s linear, top 1s linear; }
 #nap.day .moon { left: 78%; top: 24px; background: #ffd23f; }

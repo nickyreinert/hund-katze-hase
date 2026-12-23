@@ -128,7 +128,7 @@ Ausgangspunkt sind die Zahlen von Disk Fever. Hier wird in `js/levels.js` wenige
 
 ## Nickerchen (Zeitlimit für Eltern)
 
-Eltern stellen in den Einstellungen hinter einer Rechenaufgabe die Spielzeit ein. Am Anfang ist sie aus. Zwei Minuten vorher wird es langsam Abend, und Tiere gähnen. Einen Countdown gibt es nicht. Danach schlafen alle, bis der Mond über den Himmel gewandert ist. Ein laufendes Level darf noch fertig werden, höchstens drei Minuten lang. Eine Belohnung für das Warten gibt es nicht. Eine eigene Pause, die so lang ist wie ein Nickerchen, zählt auch. Alles steht in `js/nap.js`.
+Eltern stellen in den Einstellungen hinter einer Rechenaufgabe die Spielzeit ein. Am Anfang ist sie aus. Zwei Minuten vorher wird es langsam Abend, und Tiere gähnen. Einen Countdown gibt es nicht. Danach schlafen alle, bis der Mond über den Himmel gewandert ist. Ein laufendes Level darf noch fertig werden, höchstens drei Minuten lang. Eine Belohnung für das Warten gibt es nicht. Eine eigene Pause, die so lang ist wie ein Nickerchen, zählt auch. Das Nickerchen dauert fünf Minuten bis acht Stunden oder bis morgen. Dazu können Eltern einstellen, ab wann die Tiere morgens wach sind und bis wann abends. Auch das ist am Anfang aus. Fünf Minuten vor der Nacht wird es dunkler, und das laufende Level darf noch fertig werden. Wecken Eltern die Tiere, gilt das nur bis zum nächsten Morgen. Alles steht in `js/nap.js`.
 
 ## Klänge
 

@@ -30,7 +30,7 @@ export function createGod(box, game) {
     <div class="row"><label><input id="god-cards" type="checkbox" checked> Passende Sticker</label><label><input id="god-safe" type="checkbox"> Nie Pause</label></div>
     ${buttons({ win: 'Gewinnen', crash: 'Pause', again: 'Neues Feld', energy: 'Alle Helfer voll', cool: 'Trubel 0', hot: 'Trubel 90', map: 'Karte', book: 'Alle Rätsel' })}
     <h3>Nickerchen</h3>
-    ${buttons({ dusk: 'Abendlicht', tired: 'Müde: Frage', sleep: 'Einschlafen', wake: 'Aufwachen' })}
+    ${buttons({ dusk: 'Abendlicht', tired: 'Müde: Frage', sleep: 'Einschlafen', dark: 'Abends dunkel', early: 'Zu früh', wake: 'Aufwachen' })}
     <h3>Lernen und bewegen</h3>
     ${buttons({ ...GAMES, walk: 'Gassi gehen', hunt: 'Farben suchen', gift: 'Flitzer geschenkt' })}
     <h3>Zu zweit</h3>
