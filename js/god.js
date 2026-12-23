@@ -33,6 +33,8 @@ export function createGod(box, game) {
     ${buttons({ dusk: 'Abendlicht', tired: 'Müde: Frage', sleep: 'Einschlafen', wake: 'Aufwachen' })}
     <h3>Lernen und bewegen</h3>
     ${buttons({ ...GAMES, walk: 'Gassi gehen', hunt: 'Farben suchen', gift: 'Flitzer geschenkt' })}
+    <h3>Zu zweit</h3>
+    ${buttons({ together: 'Zusammen', against: 'Gegeneinander' })}
     ${buttons({ close: 'Schließen', leave: 'Testmodus verlassen' })}`;
   const open = document.createElement('button');
   open.id = 'god-open'; open.textContent = 'Test';
@@ -52,6 +54,7 @@ export function createGod(box, game) {
     cool: () => game.change(s => { s.heat = 0; }),
     hot: () => game.change(s => { s.heat = 90; }),
     book: () => { location.hash = 'god-puzzles'; },
+    together: () => game.duo('together'), against: () => game.duo('against'),
     leave: () => { location.hash = ''; },
   };
   const study = kind => () => game.nap().study(Array(kind === 'write' ? 8 : 5).fill(kind));   // 8: every word once

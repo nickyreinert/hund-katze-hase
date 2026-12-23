@@ -194,6 +194,21 @@ function trader() {
     next();
   }, onward);
 }
+// Company: a raccoon can be cheered up by two, and halfway to it there is a race. Asked before the first move, and again after a break. Alone is always fine.
+const company = s => DAILY || BOOK || save.game.replay || s.moves || s.level < E.FROM.boss || s.level === E.FROM.finale || past().slice(past().findLastIndex(e => 'win' in e || e.crash) + 1).some(e => e.duo) ? '' : s.boss ? 'together' : s.level % SECTOR === SECTOR / 2 ? 'against' : '';
+function invite(s, mode) {
+  const together = mode === 'together', asked = () => { save.game.log.push({ duo: 1 }); store(save); };
+  screen(`<h2>${together ? 'Hol dir Verstärkung!' : 'Zeit für ein Wettrennen!'}</h2>${together ? `<img class="big" src="${url(bossArt(s.boss.face))}" alt="">` : `<img class="big" src="${url(team())}" alt="">`}<p>${together ? `${s.boss.name} hat schlechte Laune. Zu zweit bringt ihr ihn leichter zum Lachen!` : 'Such dir jemanden zum Mitspielen! Danach bekommst du einen Flitzer.'}</p><p>Legt das Handy flach zwischen euch.</p>
+    <div class="bar"><button class="go" data-do="two">Wir sind zu zweit!</button><button data-do="one">${together ? 'Ich schaffe das allein' : 'Heute nicht'}</button></div>`, {
+    one: () => { asked(); enter(); },
+    two: () => duo.start(mode, finished => {
+      if (!finished) return invite(s, mode);
+      asked();
+      if (!together) { nap.treat(); return enter(); }
+      close(); s.boss.hp = 0; hud(s); finish();   // cheered up together, so the level is done
+    }, { face: s.boss?.face }),
+  });
+}
 function enter(mapped) {   // show the current level, new or loaded
   if (lesson() === 'tumble' && !S().moves) {   // the first piece fits somewhere, or it is three of a kind
     for (let n = 0; n < 8 && (!E.bestDrop(S()).gone || n < 4 && E.width(S().stack.piece) < 3); n++) slot().run = E.turnPiece(S());
@@ -207,6 +222,7 @@ function enter(mapped) {   // show the current level, new or loaded
   view.show(s); hud(s); slots(); say(defaultTip(s)); close(); rest();
   banner();
   if (save.game.replay) { audio.play('boot'); return view.announce(s.cheat ? `${cheatName(s.cheat)}!` : save.game.replay.k === undefined ? 'Noch mal!' : 'Üben!'); }   // no explanations, nothing new to unlock
+  if (company(s)) return invite(s, company(s));
   const opening = !BOOK && !s.moves && s.level % SECTOR === 1 && theme(sectorOf(s.level));   // first level of a sector
   audio.play(opening && !mapped ? 'sector' : 'boot', opening || {});   // the map has already played the jingle
   const strange = s.moves || E.bonus(s) || DAILY ? [] : strangers(s, progress().met);
@@ -867,6 +883,7 @@ if (GOD) {
     },
     card: id => { const { log } = save.game; if (levelOf(derive(log).cards, id) < card(id).max) game.jump([...log, { card: id }]); },
     nap: () => nap.test,
+    duo: mode => { screen('', {}); duo.start(mode, title); },
     change: fn => ready(s => { fn(s); store(save); hud(s); rest(); warn(); })(),
     win: ready(s => { s.goals = []; finish(); }),
     crash: ready(s => { s.heat = 100; finish(); }),

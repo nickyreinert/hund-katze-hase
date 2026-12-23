@@ -147,5 +147,5 @@ export function createNap({ audio, busy, between, yawn, gift }) {
     study: order => study(close, () => thanks('Alle Aufgaben sind geschafft!', close), order),
     walk: () => stroll(close), hunt: () => search(close), gift: () => write({ ...read(), gift: true }),
   };
-  return { parents: () => parents(close), school, games, test };
+  return { parents: () => parents(close), treat: () => write({ ...read(), gift: true }), school, games, test };
 }

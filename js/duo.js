@@ -15,7 +15,8 @@ export function createDuo({ audio, opts, never }) {
   box.innerHTML = [1, 0].map(k => `<div class="half" data-k="${k}"><div class="aim"></div><div class="field"><canvas role="img" aria-label="Spielfeld ${k + 1}"></canvas></div><div class="say" hidden></div></div>`).join('<button class="out" aria-label="Aufhören">Aufhören</button>');
   document.body.append(box);
   const $ = (k, what) => box.querySelector(`[data-k="${k}"] ${what}`);
-  let game = null, lead = 0, back;   // game: { mode, face, wants: [animal of each player], left: [how many each still needs], wish, ready, over }
+  let game = null, lead = 0, back, story;   // back(finished): what comes afterwards. story: part of the way through the levels, { face } of the raccoon there
+  // game: { mode, face, wants: [animal of each player], left: [how many each still needs], wish, ready, over }
 
   const sides = [0, 1].map(k => {
     const canvas = $(k, 'canvas'), side = { S: null, busy: false, idle: 0 }, flip = () => k === 1 && upright.matches;
@@ -76,12 +77,12 @@ export function createDuo({ audio, opts, never }) {
     setTimeout(() => {
       if (game !== now) return;
       audio.play('win');
-      for (const q of [0, 1]) tell(q, `<h2>${together ? 'Er lacht! Ihr seid ein tolles Team!' : q === k ? 'Du hast gewonnen!' : 'Fast! Toll gespielt!'}</h2>${together ? '' : `<p>${q === k ? 'Beim nächsten Mal sammelst du ein paar mehr.' : 'Magst du noch eine Runde?'}</p>`}<button class="go" data-do="again">Noch mal!</button>`, () => start(now.mode));
+      for (const q of [0, 1]) tell(q, `<h2>${together ? 'Er lacht! Ihr seid ein tolles Team!' : q === k ? 'Du hast gewonnen!' : 'Fast! Toll gespielt!'}</h2>${together ? '' : `<p>${q === k ? story ? 'Das war ein tolles Rennen!' : 'Beim nächsten Mal sammelst du ein paar mehr.' : story ? 'Danke fürs Mitspielen!' : 'Magst du noch eine Runde?'}</p>`}<button class="go" data-do="again">${story ? 'Weiter' : 'Noch mal!'}</button>`, () => story ? leave(true) : start(now.mode));
     }, 1100);
   }
   function start(mode) {
     const order = shuffled([DISK, TAPE, JOY]), together = mode === 'together', all = together ? [WISH, WISH] : goals(lead);
-    game = { mode, order, wants: together ? Array(2).fill(order[0]) : order.slice(0, 2), all, left: [...all], wish: 0, face: Math.floor(Math.random() * 2 ** 29), ready: new Set(), over: false };
+    game = { mode, order, wants: together ? Array(2).fill(order[0]) : order.slice(0, 2), all, left: [...all], wish: 0, face: story?.face ?? Math.floor(Math.random() * 2 ** 29), ready: new Set(), over: false };
     const now = game;
     sides.forEach((side, k) => {
       side.S = { ...build(4, Math.floor(Math.random() * 2 ** 30), []), goals: [{ k: 'collect', t: null, have: 0, need: Infinity }] };   // counting is done here, so the board itself never ends
@@ -92,7 +93,7 @@ export function createDuo({ audio, opts, never }) {
       });
     });
   }
-  function leave() { game = null; box.hidden = true; for (const side of sides) clearTimeout(side.idle); back(); }
+  function leave(finished = false) { game = null; box.hidden = true; for (const side of sides) clearTimeout(side.idle); back(finished); }
   box.querySelector('.out').onclick = () => {   // a finger may slip, so ask first
     const now = game, held = [0, 1].map(k => { const el = $(k, '.say'); return [el.hidden ? '' : el.innerHTML, el.onclick]; });
     for (const k of [0, 1]) tell(k, '<h2>Aufhören?</h2><button class="go" data-do="stay">Weiter spielen</button><button data-do="leave">Aufhören</button>', what => {
@@ -101,5 +102,5 @@ export function createDuo({ audio, opts, never }) {
       if (game === now && now.ready.size === 2 && !now.over) sides.forEach(q => q.rest());
     });
   };
-  return { get open() { return !box.hidden; }, start(mode, then) { back = then; box.hidden = false; start(mode); } };
+  return { get open() { return !box.hidden; }, start(mode, then, way) { back = then; story = way; box.hidden = false; start(mode); } };
 }
