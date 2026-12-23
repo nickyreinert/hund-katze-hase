@@ -19,7 +19,15 @@ const special = S => cells(S, c => c.s || c.t === MAGNET);
 const wanted = S => S.goals.find(q => q.k === 'collect')?.t ?? DISK;
 const same = (n, t) => S => Array(n).fill(tiles[t ? t(S) : wanted(S)]);
 const other = S => S.grid.find(c => plain(c) && c.t !== wanted(S)).t;
-const first = S => moves(S).find(m => move(S, ...m).steps.find(q => q.k === 'clear')?.gone.some(q => q.t === wanted(S))) || moves(S)[0];
+const rowOf = (S, t) => moves(S).find(m => { const q = move(S, ...m).steps.find(q => q.k === 'clear'); return q && !q.blasts.length && q.gone.some(g => g.t === t); });
+const first = S => rowOf(S, wanted(S)) || moves(S)[0];
+export const pillows = S => rowOf(S, FAN);   // a swap that makes a row of pillows
+export const FULL_SOON = 60;   // from here on trouble comes first
+// Said once, as soon as the trouble gets high and there is something to do about it.
+export const alarm = S => S.heatStep && S.heat >= FULL_SOON && pillows(S) ? [
+  { text: 'Achtung! Der Trubel ist bald voll.', point: 'heat' },
+  { text: 'Mach hier eine Reihe aus Kissen! Dann werden alle ruhig.', art: Array(3).fill(tiles[FAN]), look: pillows },
+] : [];
 
 // One step: text, plus what to point at (point = page element, look = board tiles).
 // art: large pictures above the text. text, look and art can depend on the level.
@@ -37,7 +45,7 @@ const TOUR = {
     { text: 'Hier klebt dein Sticker. Er hilft dir ganz von allein!', point: 'slots' },
     { text: 'Neu: Das ist der Trubel.', point: 'heat' },
     { text: 'Jeder Zug macht mehr Trubel.', point: 'heat' },
-    { text: 'Ist alles voll? Dann verlierst du ein Herz.', point: 'heat', art: [heart] },
+    { text: 'Ist alles voll? Dann machen wir Pause. Das kostet ein Herz.', point: 'heat', art: [heart] },
     { text: 'Kissen machen alle wieder ruhig. Sammle sie!', look: kind(FAN), art: [tiles[FAN]] },
   ],
   [FROM.special]: [
@@ -250,6 +258,9 @@ export function createGuide(box, view, audio) {
     };
     return place();
   }
+  // Only the paw, without covering anything. It goes with the next touch.
+  function wave(spots) { hand.hidden = true; if (spots) { aim(null, spots); veil.hidden = true; } }
+  addEventListener('pointerdown', () => { if (box.hidden) wave(); }, true);
   function close() { box.hidden = veil.hidden = hand.hidden = true; view.ui.look = null; }
   // buttons: extra [label, action] shown on the last step
   function show(S, steps, done, extra) {
@@ -276,5 +287,5 @@ export function createGuide(box, view, audio) {
     };
     step(0);
   }
-  return { show, close, get open() { return !box.hidden; } };
+  return { show, close, wave, get open() { return !box.hidden; } };
 }

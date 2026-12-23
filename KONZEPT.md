@@ -120,7 +120,7 @@ Der Boss hat keine Lebenspunkte, sondern schlechte Laune. Alles, was losläuft, 
 
 ## Schwierigkeit
 
-Ausgangspunkt sind die Zahlen von Disk Fever. Hier wird in `js/levels.js` weniger Trubel verteilt (`GENTLE`), und jede Pause hilft stärker (`RELIEF`). Es gibt fünf Herzen statt drei. Kletten kommen später dazu, damit nicht Schlag auf Schlag etwas Neues kommt.
+Ausgangspunkt sind die Zahlen von Disk Fever. Hier wird in `js/levels.js` weniger Trubel verteilt (`GENTLE`), und jede Pause hilft stärker (`RELIEF`). Es gibt fünf Herzen statt drei. Sind alle weg, ruhen sich alle aus: Die Herzen kommen zurück, das Kind bleibt im Level und verliert nichts. Jede Pause macht das Level leichter. Kletten kommen später dazu, damit nicht Schlag auf Schlag etwas Neues kommt.
 
 `node test/human.js` misst zwei Spieler: den normalen und ein jüngeres Kind, das nur zwei Möglichkeiten pro Zug sieht und selten an Helfer denkt. Ziel: die ersten 20 Level fast immer beim ersten Mal, später im Schnitt höchstens 2 Versuche, bei Frechdachsen höchstens 2,5.
 

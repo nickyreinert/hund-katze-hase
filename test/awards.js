@@ -65,6 +65,12 @@ for (const ids of Object.values(PAIRS)) {
   assert.deepEqual([derive([...from96, ...wins(5)]).ending, derive(fallBack([...from96, { crash: 1 }])).level], [true, 96]);
 }
 
+// All hearts gone: they come back, the level, stickers and stars stay
+{
+  const crash = { crash: 1 }, log = [...Array.from({ length: 6 }, () => ({ win: 100 })), { card: 'joy' }, ...Array(BACKUPS).fill(crash)], a = derive(log), b = derive([...log, { rested: 1 }]);
+  assert.deepEqual([a.backups, b.backups, b.level, b.score, b.cards, b.choosing], [0, BACKUPS, 7, 600, ['joy'], false]);
+  assert(fromCode(toCode({ game: { seed: 1, log: [...log, { rested: 1 }] }, best: { level: 7, score: 600 }, awards: [] })), 'a save code can hold it');
+}
 // Falling back to the save point keeps the number of crashes
 {
   const crash = { crash: 1 }, lost = Array(BACKUPS).fill(crash);

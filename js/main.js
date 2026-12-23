@@ -2,7 +2,7 @@
 import * as E from './engine.js';
 import { isBoss, sectorOf, sectorName, hash, source, SECTOR } from './levels.js';
 import { GROUPS, groupOf, card, offers, levelOf, comboOf } from './cards.js';
-import { derive, aside, fresh, history, played, load, store, toCode, fromCode, fallBack, FINAL, MAX_SLOTS, BACKUPS, SAVE_POINT, GOD, DAILY, DAILY_FROM, BOOK } from './progress.js';
+import { derive, aside, fresh, history, played, load, store, toCode, fromCode, FINAL, MAX_SLOTS, BACKUPS, SAVE_POINT, GOD, DAILY, DAILY_FROM, BOOK } from './progress.js';
 import { tiles, stages, locked as lockedArt, headArt, tiltArt, tools as toolArt, sector, boss as bossArt, attackArt, machine, atto, badge, cardArt, closing, team, heart, url, NAME, swaps, minis, popup, rules, programs, icons } from './sprites.js';
 import { theme } from './themes.js';
 import { createAudio } from './audio.js';
@@ -11,7 +11,7 @@ import { make, notes, isMaster, CHAPTER, TWISTS } from './book.js';
 import { createView, buzz, canBuzz } from './view.js';
 import { MINI_NAME } from './minis.js';
 import { createMini, facts, buttons } from './minigame.js';
-import { createGuide, TILE, HELPER, strangers, meet, tour, WORKSHOP, STICKERS, page, partTour, advice, upcoming } from './guide.js';
+import { createGuide, pillows, alarm, FULL_SOON, TILE, HELPER, strangers, meet, tour, WORKSHOP, STICKERS, page, partTour, advice, upcoming } from './guide.js';
 import { AWARDS } from './awards.js';
 import { nodeAt, stepAt, reward, spoils, deals, trading, single, KINDS, MAP_FROM, FORK_FROM } from './map.js';
 import { begin, before, startReplay, canReplay, resultKey, record, clean, resultText } from './replay.js';
@@ -269,15 +269,11 @@ function newCombo() {
 }
 function next() { BOOK ? S() ? enter() : openPuzzle(book().next) : DAILY && save.game.result ? dailyResult() : progress().backups <= 0 ? outOfBackups() : progress().ending ? ending() : !save.game.replay && progress().built.length && filled(progress()) ? finishParts(next) : progress().choosing ? choose() : S() ? enter() : visit(); }
 
-// All backups used: pay with points to stay, or go back to the save point. The crashes stay in the log until then.
+// All backups used: everybody rests, then the same level again. Nothing is taken away, this game is for children.
 function outOfBackups() {
-  const p = progress(), to = derive(save.game.log.slice(0, p.checkpoint)).level, rich = p.score >= p.price;
   screen(`<img class="big" src="${url(team(1))}" alt=""><h2>Große Pause</h2>
-    <p>${rich ? `Alle sind müde. Bleib in Level ${p.level} oder geh zu Level ${to}. Du hast ${num(p.score)} Sterne.` : `Alle sind müde. Wir spielen ab Level ${to} weiter.`} Danach hast du wieder ${BACKUPS} Herzen.</p>
-    <div class="bar">${rich ? `<button class="go" data-do="buy">Bleiben für ${num(p.price)} Sterne</button>` : ''}<button data-do="back">Zu Level ${to}</button></div>`, {
-    buy: () => { save.game.log.push({ buy: p.price }); audio.play('card'); startLevel(); },
-    back: () => { save.game.log = fallBack(save.game.log); store(save); next(); },
-  });
+    <p>Alle haben sich ausgeruht. Deine Herzen sind wieder voll!</p><p class="hearts" aria-label="${BACKUPS} Herzen">${pic(heart).repeat(BACKUPS)}</p><p>Du behältst alles und bleibst in Level ${progress().level}. Es wird jetzt leichter.</p>
+    <div class="bar"><button class="go" data-do="go">Noch mal!</button></div>`, { go: () => { save.game.log.push({ rested: 1 }); audio.play('card'); startLevel(); } });
 }
 
 // ---------- Daily level ----------
@@ -393,17 +389,20 @@ function ending() {
 }
 
 // ---------- Settings ----------
+const NEVER = 35;   // seconds without a move until the hint comes: the right end of the slider turns it off
 function settings() {
   const row = (id, name, what) => `<label for="${what ? id : `${id}Vol`}">${name}</label>${what ? `<span>${what}</span>` : `<input id="${id}Vol" type="range" min="0" max="100" step="5" value="${opts[`${id}Vol`]}" aria-label="${name}, Lautstärke">`}<button id="${id}" data-do="flip" data-id="${id}" aria-label="${name}"></button>`;
   const show = id => { $(id).setAttribute('aria-pressed', opts[id]); $(id).textContent = opts[id] ? 'An' : 'Aus'; };
   const pace = () => opts.tempo < 90 ? 'langsam' : opts.tempo > 110 ? 'schnell' : 'normal';
+  const after = () => opts.hint < NEVER ? `nach ${opts.hint} s` : 'nie';
   const ids = ['music', 'sfx', ...(canBuzz ? ['vibrate'] : [])];
-  screen(`<h2>Einstellungen</h2><div class="options">${row('music', 'Musik')}${row('sfx', 'Geräusche')}<label for="tempo">Tempo</label><input id="tempo" type="range" min="50" max="150" step="10" value="${opts.tempo}" aria-label="Tempo der Bewegungen"><output for="tempo">${pace()}</output>${canBuzz ? row('vibrate', 'Brummen', 'Das Gerät brummt mit') : ''}</div><button data-do="nap">Für Eltern: Spielzeit</button><div class="bar"><button class="go" data-do="back">Zurück</button></div>`, {
+  screen(`<h2>Einstellungen</h2><div class="options">${row('music', 'Musik')}${row('sfx', 'Geräusche')}<label for="tempo">Tempo</label><input id="tempo" type="range" min="50" max="150" step="10" value="${opts.tempo}" aria-label="Tempo der Bewegungen"><output for="tempo">${pace()}</output><label for="hint">Tipp kommt</label><input id="hint" type="range" min="5" max="${NEVER}" step="5" value="${opts.hint}" aria-label="Wartezeit, bis ein Tipp kommt"><output for="hint">${after()}</output>${canBuzz ? row('vibrate', 'Brummen', 'Das Gerät brummt mit') : ''}</div><button data-do="nap">Für Eltern: Spielzeit</button><div class="bar"><button class="go" data-do="back">Zurück</button></div>`, {
     back: title, nap: nap.parents,
     flip: id => { opts[id] = !opts[id]; audio.apply(); store(save); show(id); if (id === 'vibrate') buzz(opts, 30); },
   });
   ids.forEach(show);
   $('tempo').addEventListener('input', e => { opts.tempo = +e.target.value; e.target.nextElementSibling.textContent = pace(); store(save); });
+  $('hint').addEventListener('input', e => { opts.hint = +e.target.value; e.target.nextElementSibling.textContent = after(); store(save); });
   for (const id of ['music', 'sfx']) {
     const el = $(`${id}Vol`);
     el.addEventListener('input', () => {   // moving a slider also turns its sound on
@@ -613,7 +612,7 @@ function finish() {
   soon(() => p.backups <= 0 ? outOfBackups() : screen(`<img class="big" src="${url(team(1))}" alt=""><h2>Kurze Pause!</h2><p>Das war viel Trubel. Jetzt wird es leichter.</p><p class="hearts" aria-label="Noch ${p.backups} ${p.backups === 1 ? 'Herz' : 'Herzen'}">${pic(heart).repeat(p.backups)}</p>${save.game.log.filter(e => e.crash).length === 1 ? note('Das ist nicht schlimm. Wir versuchen es noch mal!') : ''}<div class="bar"><button class="go" data-do="go">Noch mal!</button>${p.trainers && !p.cheat && options(p.level).length ? '<button data-do="trainer">Wunschstein</button>' : ''}</div>`, { go: next, trainer: () => attic.menu(p.level, false, plugIn, next) }), 1100);
 }
 async function run({ S: after, steps }) {
-  busy = true; clearTimeout(idle); view.ui.hint = null; view.ui.best = null; view.ui.sel = -1; tool = null; view.ui.aim = false;
+  busy = true; clearTimeout(idle); guide.wave(); view.ui.hint = null; view.ui.best = null; view.ui.sel = -1; tool = null; view.ui.aim = false;
   if (god?.safe && after.heat >= 100) after.heat = 99;
   slot().run = after = onTape(S(), after); store(save);   // save at once, reloading does not undo a move
   const got = earn(after, steps[0].k === 'mind' ? [] : steps), changed = steps.some(q => q.k === 'phase');
@@ -624,11 +623,23 @@ async function run({ S: after, steps }) {
   show(got, S() ? 0 : 900);
   busy = false;
   if (changed && S()) guide.show(after, partTour(after), () => { rest(); $('board').focus({ preventScroll: true }); });
+  else if (S()) warn();
 }
-function rest() {   // hint at a move after 8 idle seconds, the assistant marks a strong one right away
-  clearTimeout(idle);
+function warn() {
+  const steps = DAILY || locked() || E.bonus(S()) || progress().met.includes('alarm') ? [] : alarm(S());
+  if (!steps.length) return;
+  save.game.log.push({ met: 'alarm' }); store(save);
+  guide.show(S(), steps, spots => { rest(); view.ui.hint = spots; $('board').focus({ preventScroll: true }); });
+}
+function rest() {   // hint at a move after some idle seconds, the assistant marks a strong one right away
+  clearTimeout(idle); guide.wave();
   if (S() && !E.bonus(S()) && E.owns(S(), 'ai')) view.ui.best = strong(S()).m;
-  idle = setTimeout(() => { if (!locked() && !E.bonus(S())) view.ui.hint = E.moves(S())[0]; }, 8000);
+  if (opts.hint < NEVER) idle = setTimeout(() => {
+    if (locked() || E.bonus(S())) return;
+    const calm = S().heat >= FULL_SOON && pillows(S());
+    guide.wave(view.ui.hint = calm || strong(S()).m);
+    say(calm ? 'Viel Trubel! Hier sind Kissen. Die machen ruhig.' : 'Schau mal hier! Du darfst auch etwas anderes machen.');
+  }, opts.hint * 1000);
 }
 
 // ---------- Input ----------
@@ -801,7 +812,7 @@ if (GOD) {
     },
     card: id => { const { log } = save.game; if (levelOf(derive(log).cards, id) < card(id).max) game.jump([...log, { card: id }]); },
     nap: () => nap.test,
-    change: fn => ready(s => { fn(s); store(save); hud(s); })(),
+    change: fn => ready(s => { fn(s); store(save); hud(s); rest(); warn(); })(),
     win: ready(s => { s.goals = []; finish(); }),
     crash: ready(s => { s.heat = 100; finish(); }),
   };

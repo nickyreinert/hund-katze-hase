@@ -7,7 +7,7 @@ import { AWARDS } from './awards.js';
 import { shop, inOrder, part, MAX_CHIPS } from './workshop.js';
 import { stock, allowed, CHEATS } from './trainer.js';
 import { MAX_NODES, FORK_FROM, TRADE } from './map.js';
-const HELPERS = ['rewind', 'mind'];   // late tools, explained once
+const HELPERS = ['rewind', 'mind', 'alarm'];   // late tools and the warning about trouble, explained once
 export const GOD = globalThis.location?.hash === '#god';   // test mode, see god.js
 export const DAILY = globalThis.location?.hash === '#daily';
 export const BOOK = ['#puzzles', '#god-puzzles'].includes(globalThis.location?.hash);   // puzzle book, see book.js. The second one is for testing: all puzzles open
@@ -21,9 +21,9 @@ export function derive(log) {
   const wins = log.filter(e => 'win' in e).length;
   let nth = 0;
   const point = log.reduce((at, e, i) => 'win' in e && ++nth % SAVE_POINT === 0 ? i + 1 : at, 0);
-  const last = log.filter(e => !e.crash && !e.lost && !aside(e)).at(-1) || {};
+  const last = log.filter(e => !e.crash && !e.lost && !e.rested && !aside(e)).at(-1) || {};
   const cards = log.reduce((c, e) => e.card ? [...c.filter(id => id !== e.out), e.card] : c, []);
-  const refill = Math.max(point, log.findLastIndex(e => e.buy) + 1);   // bought backups count like a save point
+  const refill = Math.max(point, log.findLastIndex(e => e.buy || e.rested) + 1);   // rested: all backups were gone and came back. buy: older saves
   const { built, mined, chips } = shop(log), lastWin = log.findLastIndex(e => 'win' in e);
   const since = log.slice(refill), crashes = since.filter(e => e.crash).length;
   return {
@@ -32,7 +32,6 @@ export function derive(log) {
     backups: since.reduce((b, e) => e.crash ? b - 1 : e.fix ? Math.min(BACKUPS, b + 1) : b, BACKUPS),   // fix: a repair shop brought one back
     allCrashes: log.reduce((s, e) => s + (e.crash || e.lost || 0), 0),   // lost: crashes from before a fall back to the save point
     score: log.reduce((s, e) => s + (e.win || 0) - (e.buy || 0) - (e.pay || 0), 0),   // pay: a deal with the trader
-    price: 100 * (wins + 1) * 2 ** log.slice(log.findLastIndex(e => 'win' in e) + 1).filter(e => e.buy).length,   // doubles for each purchase in the same level
     choosing: 'win' in last && (picksCard(wins) || !!last.prize),   // prize: bonus game won
     built, mined, chips, ...stock(log),
     met: log.flatMap(e => e.met || []),   // tiles and late tools Atto has explained
@@ -41,7 +40,7 @@ export function derive(log) {
     ending: wins === FINAL && played(log).filter(e => 'win' in e).slice(-1).some(e => !e.end),   // end: closing scene was shown
   };
 }
-// All backups gone: forget everything since the save point, except how often it crashed, the parts built, their chips and what was in the attic.
+// Not used here, only in Disk Fever and in older saves (lost). All backups gone: forget everything since the save point, except how often it crashed, the parts built, their chips and what was in the attic.
 export function fallBack(log) {
   const { checkpoint, allCrashes, mined } = derive(log), kept = log.slice(0, checkpoint), then = derive(kept);
   return [...kept, ...log.slice(checkpoint).filter(e => e.build || e.met || e.find), { lost: allCrashes - then.allCrashes, chips: mined - then.mined }];
@@ -77,7 +76,7 @@ export function load() {
   save.awards ||= [];
   if (!save.game.replay?.run) delete save.game.replay;   // a replay that was over when the page closed
   if (KEY !== MAIN) save.opts = read(MAIN)?.opts || save.opts;   // sound settings follow the main game
-  save.opts = { musicVol: 70, sfxVol: 70, vibrate: true, tempo: 100, ...save.opts };
+  save.opts = { musicVol: 70, sfxVol: 70, vibrate: true, tempo: 100, hint: 10, ...save.opts };
   if (Array.isArray(save.game.run?.stack?.piece)) save.game.run = null;   // bonus game from before bent modules existed
   return save;
 }
@@ -91,7 +90,7 @@ export const toCode = ({ game, best, awards }) => PREFIX + btoa(JSON.stringify([
 export function fromCode(text) {   // returns null unless every part is valid
   const whole = v => Number.isSafeInteger(v) && v >= 0;
   const one = v => v === 1, known = v => !!card(v);
-  const kinds = { win: whole, skip: one, crash: one, card: known, lost: whole, start: whole, buy: v => whole(v) && v > 0, pay: v => whole(v) && v > 0, node: v => whole(v) && v < MAX_NODES, build: v => !!part(v), find: v => whole(v) && v > 0, plug: v => CHEATS.some(c => c.id === v), met: v => [...Object.values(NEW), ...HELPERS].includes(v) }, extras = { prize: one, end: one, fix: one, charge: one, trainer: one, out: known, chips: whole };
+  const kinds = { win: whole, skip: one, crash: one, rested: one, card: known, lost: whole, start: whole, buy: v => whole(v) && v > 0, pay: v => whole(v) && v > 0, node: v => whole(v) && v < MAX_NODES, build: v => !!part(v), find: v => whole(v) && v > 0, plug: v => CHEATS.some(c => c.id === v), met: v => [...Object.values(NEW), ...HELPERS].includes(v) }, extras = { prize: one, end: one, fix: one, charge: one, trainer: one, out: known, chips: whole };
   const valid = { ...kinds, ...extras };
   const amount = e => e.chips === undefined || 'lost' in e || ('win' in e && e.chips <= MAX_CHIPS) || ('pay' in e && e.chips === TRADE);
   const deal = e => (!('fix' in e) || 'win' in e) && (!('charge' in e) || 'win' in e || 'pay' in e) && (!('pay' in e) || Object.keys(e).length === 2 && ['card', 'chips', 'charge'].some(k => k in e));
