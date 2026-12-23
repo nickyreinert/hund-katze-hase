@@ -2,16 +2,16 @@
 import { W } from './engine.js';
 import { url } from './sprites.js';
 
-export function createDuel(board, goals, calm, speed) {
+export function createDuel(board, goals, calm, speed, flip) {   // flip: the board is upside down
   const middle = r => [r.left + r.width / 2, r.top + r.height / 2];
-  const cell = i => { const r = board.getBoundingClientRect(), c = r.width / W; return [r.left + (i % W + 0.5) * c, r.top + (Math.floor(i / W) + 0.5) * c]; };
+  const cell = at => { const i = flip() ? W * W - 1 - at : at; const r = board.getBoundingClientRect(), c = r.width / W; return [r.left + (i % W + 0.5) * c, r.top + (Math.floor(i / W) + 0.5) * c]; };
   const portrait = () => goals.querySelector('.boss > img');
   const move = (el, frames, ms, more) => el.animate(frames, { duration: calm.matches ? 1 : ms * speed(), ...more }).finished.catch(() => {});
 
   async function fly(art, [x, y], [tx, ty], ms, delay, size) {
     if (calm.matches) return;
     const img = document.createElement('img');
-    img.className = 'shot'; img.alt = ''; img.src = url(art);
+    img.className = 'shot'; img.alt = ''; img.src = url(art); if (flip()) img.style.rotate = '180deg';
     img.style.width = `${size}px`; img.style.left = `${x - size / 2}px`; img.style.top = `${y - size / 2}px`;
     document.body.append(img);
     const high = Math.min(0, (ty - y) / 2) - 50;

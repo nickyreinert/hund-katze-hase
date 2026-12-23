@@ -22,6 +22,7 @@ import { AI, PROGRAMS, FULL, hasAI, charge, ready, mess, program } from './ai.js
 import { createAttic } from './attic.js';
 import { cheatName, options } from './trainer.js';
 import { createNap } from './nap.js';
+import { createDuo } from './duo.js';
 import { REWIND, REWIND_FROM, hasRewind, taped, onTape, rewind } from './rewind.js';
 
 const $ = id => document.getElementById(id);
@@ -439,9 +440,9 @@ function title() {
   screen(`<p class="logo">Pfotentrubel</p><img class="big" src="${url(team())}" alt="Eine Katze, ein Hund und ein Kaninchen"><h2>${going ? `Level ${p.level}` : 'Heute ist Tierfest!'}</h2>
     <p>${going ? `${sectorName(sectorOf(p.level))} · ${num(p.score)} Sterne · ${p.backups} ${p.backups === 1 ? 'Herz' : 'Herzen'}` : 'Bring alle Tiere zum Fest.'}</p>
     <div class="title"><button class="go" data-do="go">${going ? 'Weiter' : 'Los geht’s!'}</button></div>${shopButton()}
-    <div class="grid">${entry(going, 'map', 'Karte')}${entry(p.level >= DAILY_FROM, 'daily', 'Level des Tages')}${entry(Math.max(p.level, save.best.level) >= E.FROM.puzzle, 'book', 'Rätselbuch')}${entry(p.level >= E.FROM.workshop && !shopButton(), 'shop', 'Bauplatz')}${entry(1, 'learn', 'Lernspiele')}${entry(1, 'help', 'So geht es')}${entry(1, 'awards', 'Abzeichen')}${entry(1, 'settings', 'Einstellungen')}</div>
+    <div class="grid">${entry(going, 'map', 'Karte')}${entry(p.level >= DAILY_FROM, 'daily', 'Level des Tages')}${entry(Math.max(p.level, save.best.level) >= E.FROM.puzzle, 'book', 'Rätselbuch')}${entry(p.level >= E.FROM.workshop && !shopButton(), 'shop', 'Bauplatz')}${entry(1, 'pair', 'Zu zweit')}${entry(1, 'learn', 'Lernspiele')}${entry(1, 'help', 'So geht es')}${entry(1, 'awards', 'Abzeichen')}${entry(1, 'settings', 'Einstellungen')}</div>
     <div class="rare">${entry(1, 'code', 'Spielstand')}${entry(going, 'reset', 'Neues Spiel')}${entry(install, 'install', 'Aufs Gerät holen')}</div>`,
-  { go: next, learn: () => nap.games(), help: () => help(title), awards: () => collection(), shop: () => workshop(title), map: () => atlas.open(title), settings, code: saveCode, daily: () => goTo('daily'), book: () => goTo(GOD ? 'god-puzzles' : 'puzzles'), install: () => { install.prompt(); install = null; title(); }, reset: () => screen(`<h2>Neu anfangen?</h2><p>Level, Sticker und Sterne sind dann weg. Deine Abzeichen bleiben.</p>${starts().length > 1 ? `<p><label for="start">Start in Level</label> <select id="start">${starts().map(n => `<option>${n}</option>`).join('')}</select></p>` : ''}<div class="bar"><button data-do="yes">Neu anfangen</button><button class="go" data-do="no">Nein, behalten</button></div>`, { no: title, yes: () => { const game = fresh(); const given = history(+($('start')?.value || 1), true, game.seed); save.game = { ...game, log: given.length ? [{ start: given.length }, ...given] : [] }; store(save); next(); } }) });
+  { go: next, pair, learn: () => nap.games(), help: () => help(title), awards: () => collection(), shop: () => workshop(title), map: () => atlas.open(title), settings, code: saveCode, daily: () => goTo('daily'), book: () => goTo(GOD ? 'god-puzzles' : 'puzzles'), install: () => { install.prompt(); install = null; title(); }, reset: () => screen(`<h2>Neu anfangen?</h2><p>Level, Sticker und Sterne sind dann weg. Deine Abzeichen bleiben.</p>${starts().length > 1 ? `<p><label for="start">Start in Level</label> <select id="start">${starts().map(n => `<option>${n}</option>`).join('')}</select></p>` : ''}<div class="bar"><button data-do="yes">Neu anfangen</button><button class="go" data-do="no">Nein, behalten</button></div>`, { no: title, yes: () => { const game = fresh(); const given = history(+($('start')?.value || 1), true, game.seed); save.game = { ...game, log: given.length ? [{ start: given.length }, ...given] : [] }; store(save); next(); } }) });
 }
 function saveCode() {
   screen(`<h2>Spielstand</h2><p>Für Erwachsene: Mit diesem Code zieht das Spiel auf ein anderes Gerät um.</p>
@@ -881,7 +882,13 @@ if (GOD) {
   banner(); title(); show(earn(), 900);
 }
 // Between: a menu is open, or a level has not begun.
-const nap = createNap({ audio, busy: () => busy, between: () => !guide.open && (!$('over').hidden || !!S() && !S().moves), yawn: () => { if (!locked()) view.yawn(); }, gift: () => {   // from a walk with Bello
+const duo = createDuo({ audio, opts, never: NEVER });
+function pair() {
+  screen(`<h2>Zu zweit</h2><img class="big" src="${url(team())}" alt=""><p>Hol dir jemanden dazu! Legt das Handy flach zwischen euch.</p>
+    <div class="cards pair"><button data-do="play" data-id="together">${pic(bossArt(1))}<b>Zusammen</b><span>Macht den Frechdachs froh! Er hat drei Wünsche.</span></button><button data-do="play" data-id="against">${pic(tiles[E.DISK])}<b>Gegeneinander</b><span>Jeder sammelt ein Tier. Wer ist zuerst fertig?</span></button></div>
+    <div class="bar"><button data-do="back">Zurück</button></div>`, { back: title, play: mode => duo.start(mode, pair) });
+}
+const nap = createNap({ audio, busy: () => busy, between: () => !duo.open && !guide.open && (!$('over').hidden || !!S() && !S().moves), yawn: () => { if (!locked()) view.yawn(); }, gift: () => {   // from a walk with Bello
   const s = S(), free = DAILY || BOOK || locked() || E.bonus(s) ? [] : s.grid.flatMap((c, i) => c && E.plain(c) && !c.s ? [i] : []);
   if (!free.length) return false;
   s.grid[free[Math.floor(Math.random() * free.length)]].s = 'row';

@@ -20,13 +20,14 @@ const SOUND = { [MOUSE]: 'click', [MONITOR]: 'tube', [MODEM]: 'dial', [RAM]: 'me
 const GIFT = { [JOY]: () => 'Ich auch!', [MOUSE]: () => 'Freier Hüpfer!', [RAM]: () => 'Doppelt!', [PAGER]: () => 'Psst!', [LASER]: d => d.n && `+${d.n} Knochen` };
 
 // covered: a full screen menu hides the board, so there is nothing to draw.
-export function createView(canvas, audio, opts, covered) {
+// own: only for two players, see duo.js. flip: the board is upside down, counted: where a collected tile flies to.
+export function createView(canvas, audio, opts, covered, own) {
   const g = canvas.getContext('2d');
   const sprites = new Map();   // tile id -> display position
   let S = null, parts = [], floats = [], beams = [], shake = 0, k = 1, last = 0, lines = [0, 0];   // lines: tiles cleared on each ISDN channel in the last move
   const ui = { sel: -1, cursor: -1, hint: null, aim: false, look: null, ghost: -1, goal: -1, best: null, mark: false, drag: null };   // mark, drag: mini-games
   const table = createTable(g, ui, calm), booms = createBooms(g, CELL, W, calm);
-  const duel = createDuel(canvas, document.getElementById('goals'), calm, () => speed());
+  const duel = createDuel(canvas, document.getElementById('goals'), calm, () => speed(), () => !!own?.flip());
   // Calm on purpose, for people with epilepsy: the board never flashes and hardly moves, nothing blinks faster than once a second. node tools/ruhe.cjs measures it.
   const nudge = v => { if (!calm.matches) shake = Math.max(shake, Math.min(2, v / 5)); };
 
@@ -76,7 +77,7 @@ export function createView(canvas, audio, opts, covered) {
   const READY = 320, STEP = 90, GONE = 160;   // ms: hop before the start, one cell, a tile that goes
   let runners = [];
   // Where a cleared tile is counted: at a goal that collects its kind, or pillows at the bar of trouble.
-  const countedAt = t => { const n = S.goals.findIndex(g => g.k === 'collect' && g.t === t); return n >= 0 ? `#goals > :nth-child(${n + 1}) img` : t === FAN && S.heat > 0 && !S.boss ? '#heat ol' : ''; };
+  const countedAt = own?.counted || (t => { const n = S.goals.findIndex(g => g.k === 'collect' && g.t === t); return n >= 0 ? `#goals > :nth-child(${n + 1}) img` : t === FAN && S.heat > 0 && !S.boss ? '#heat ol' : ''; });
   function carry(gone) {
     const to = new Map();
     for (const { i, t } of gone) { const at = countedAt(t); if (at) to.set(at, [...(to.get(at) || []), { i, art: tiles[t] }]); }
@@ -488,7 +489,7 @@ export function createView(canvas, audio, opts, covered) {
   const PX_ = 24;
   requestAnimationFrame(draw);
   const pointAt = e => { const r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * SIZE, y: (e.clientY - r.top) / r.height * SIZE }; };
-  const cellAt = e => { const i = spotAt(e); return S.grid[i]?.out ? -1 : i; };
+  const cellAt = e => { const at = spotAt(e), i = at >= 0 && own?.flip() ? N - 1 - at : at; return S.grid[i]?.out ? -1 : i; };
   const spotAt = e => {
     if (S.mini) { const { x, y } = pointAt(e); return table.spotAt(S.mini, x, y); }
     const r = canvas.getBoundingClientRect(), cx = Math.floor((e.clientX - r.left) / r.width * W), cy = Math.floor((e.clientY - r.top) / r.height * W);
