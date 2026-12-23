@@ -33,6 +33,7 @@ Bestellliste zum Abarbeiten. Jede Zeile ist eine Datei. Alles funktioniert auch,
 | `treffer-3.mp3` | wie oben, andere Fassung | 0,4 s | nein | 0,7 | Soft kalimba note with a gentle pluck, single hit |
 | `tausch-1.mp3` | Zwei Nachbarn tauschen den Platz. | 0,3 s | nein | 0,5 | Quick light paw shuffle on grass, two soft steps |
 | `tausch-2.mp3` | wie oben, andere Fassung | 0,3 s | nein | 0,5 | Quick soft swish with two tiny paw taps |
+| `richtig.mp3` | Eine Lernaufgabe ist richtig gelöst. Kommt oft, darum tief, warm und kurz. | 0,5 s | nein | 0,6 | Two soft low marimba notes going up, warm and round, short, not bright |
 | `bello-1.mp3` | Bello sagt etwas. Klingt wie ein freundlicher Hund, der redet, ohne Worte. | 0,8 s | nein | 0,7 | Friendly dog talking softly, short happy grumble and tiny woof, no words |
 | `bello-2.mp3` | wie oben, andere Fassung | 0,8 s | nein | 0,7 | Friendly dog, curious little whine that ends in a soft woof |
 | `bello-3.mp3` | wie oben, andere Fassung | 0,8 s | nein | 0,7 | Friendly dog, two very soft cheerful woofs |

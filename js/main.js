@@ -893,6 +893,12 @@ if (GOD) {
     card: id => { const { log } = save.game; if (levelOf(derive(log).cards, id) < card(id).max) game.jump([...log, { card: id }]); },
     nap: () => nap.test,
     duo: mode => { screen('', {}); duo.start(mode, title); },
+    alone: () => { if (duo.open) duo.leave(); },
+    gift: () => {   // needs a board with animals
+      nap.treat();
+      if (!S() || E.bonus(S())) return game.jump(history(progress().level + (S() ? 1 : 0), true, save.game.seed));
+      guide.close(); close(); rest();
+    },
     change: fn => ready(s => { fn(s); store(save); hud(s); rest(); warn(); })(),
     win: ready(s => { s.goals = []; finish(); }),
     crash: ready(s => { s.heat = 100; finish(); }),
@@ -914,10 +920,10 @@ function pair() {
     <div class="cards pair"><button data-do="play" data-id="together">${pic(bossArt(1))}<b>Zusammen</b><span>Macht den Frechdachs froh! Er hat drei Wünsche.</span></button><button data-do="play" data-id="against">${pic(tiles[E.DISK])}<b>Gegeneinander</b><span>Jeder sammelt ein Tier. Wer ist zuerst fertig?</span></button></div>
     <div class="bar"><button data-do="back">Zurück</button></div>`, { back: title, play: mode => duo.start(mode, pair) });
 }
-const nap = createNap({ audio, busy: () => busy, between: () => !duo.open && !guide.open && (!$('over').hidden || !!S() && !S().moves), yawn: () => { if (!locked()) view.yawn(); }, gift: () => {   // from a walk with Bello
+const nap = createNap({ audio, busy: () => busy, between: () => !duo.open && !guide.open && (!$('over').hidden || !!S() && !S().moves), yawn: () => { if (!locked()) view.yawn(); }, gift: () => {   // from the learning games or a walk with Bello
   const s = S(), free = DAILY || BOOK || locked() || E.bonus(s) ? [] : s.grid.flatMap((c, i) => c && E.plain(c) && !c.s ? [i] : []);
   if (!free.length) return false;
   s.grid[free[Math.floor(Math.random() * free.length)]].s = 'row';
-  store(save); view.show(s); view.announce('Ein Flitzer für dich!'); audio.play('made');
+  store(save); view.show(s); view.announce('Ein Flitzer!'); audio.play('made');
   return true;
 } });

@@ -128,7 +128,13 @@ Ausgangspunkt sind die Zahlen von Disk Fever. Hier wird in `js/levels.js` wenige
 
 ## Nickerchen (Zeitlimit für Eltern)
 
-Eltern stellen in den Einstellungen hinter einer Rechenaufgabe die Spielzeit ein. Am Anfang ist sie aus. Zwei Minuten vorher wird es langsam Abend, und Tiere gähnen. Einen Countdown gibt es nicht. Danach schlafen alle, bis der Mond über den Himmel gewandert ist. Ein laufendes Level darf noch fertig werden, höchstens drei Minuten lang. Eine Belohnung für das Warten gibt es nicht. Eine eigene Pause, die so lang ist wie ein Nickerchen, zählt auch. Das Nickerchen dauert fünf Minuten bis acht Stunden oder bis morgen. Dazu können Eltern einstellen, ab wann die Tiere morgens wach sind und bis wann abends. Auch das ist am Anfang aus. Fünf Minuten vor der Nacht wird es dunkler, und das laufende Level darf noch fertig werden. Wecken Eltern die Tiere, gilt das nur bis zum nächsten Morgen. Alles steht in `js/nap.js`.
+Eltern stellen in den Einstellungen hinter einer Rechenaufgabe die Spielzeit ein. Am Anfang ist sie aus. Zwei Minuten vorher wird es langsam Abend, und Tiere gähnen. Einen Countdown gibt es nicht. Danach schlafen alle, bis der Mond über den Himmel gewandert ist. Ein laufendes Level darf noch fertig werden, höchstens drei Minuten lang. Eine Belohnung für das Warten gibt es nicht. Verlängern lässt sich die Spielzeit nicht, auch nicht mit Aufgaben. Eine eigene Pause, die so lang ist wie ein Nickerchen, zählt auch. Das Nickerchen dauert fünf Minuten bis acht Stunden oder bis morgen. Dazu können Eltern einstellen, ab wann die Tiere morgens wach sind und bis wann abends. Auch das ist am Anfang aus. Fünf Minuten vor der Nacht wird es dunkler, und das laufende Level darf noch fertig werden. Wecken Eltern die Tiere, gilt das nur bis zum nächsten Morgen. Alles steht in `js/nap.js`.
+
+## Lernspiele
+
+Auf der Startseite und vor jedem zweiten Level. Für fünf Aufgaben gibt es einen Flitzer, höchstens drei warten gleichzeitig. Die Spielzeit steht dabei still. Jede Aufgabe lässt sich überspringen. Rechnen richtet sich nach der Einstellung für Eltern: bis 10 plus und minus, ab 20 auch mit Lücke, ab 100 auch Malnehmen und Teilen. Beim Nachfahren sind Reihenfolge und Richtung der Striche egal. Beim freien Schreiben vergleicht `rate` in `js/learn.js` das Gemalte mit dem Buchstaben, Größe und Platz zählen nicht. Lernspiele haben eine eigene Schrift (Andika) mit klaren Buchstaben für Leseanfänger.
+
+Gassi gehen und Farben suchen gehören auch dazu. Beim Gehen ist der Bildschirm schwarz, damit niemand hinschaut, und Rennen zählt nicht. Das Handy muss an bleiben: Im Browser und als installierte App gibt es bei ausgeschaltetem Bildschirm keine Schritte.
 
 ## Klänge
 

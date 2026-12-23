@@ -1,5 +1,7 @@
 @font-face { font-family: "Fredoka"; src: url(fonts/fredoka-latin-500-normal.woff2) format("woff2"); font-weight: 100 600; }
 @font-face { font-family: "Fredoka"; src: url(fonts/fredoka-latin-700-normal.woff2) format("woff2"); font-weight: 700; }
+@font-face { font-family: "Andika"; src: url(fonts/andika-latin-400-normal.woff2) format("woff2"); font-weight: 100 600; }
+@font-face { font-family: "Andika"; src: url(fonts/andika-latin-700-normal.woff2) format("woff2"); font-weight: 700; }
 :root {
   color-scheme: light;
   --case: #fff3d6; --lit: #ffffff; --shade: #c98f4a; --ink: #3a2418; --dark: #fff6df; --glow: #3a2418; --red: #c8263c; --go: #1c7a38; --quiet: #75543f; --focus: #1d4f9c; --accent: #a33a00; --soft: #ffe7b8;
@@ -475,7 +477,7 @@ dd { margin: 0; text-align: right; color: var(--accent); }
 
 /* Nap: evening light over everything, then the animals sleep under a moon that wanders until they wake up. Every change is slow. */
 #dusk { position: fixed; inset: 0; z-index: 7; pointer-events: none; opacity: 0; transition: opacity 3s linear; mix-blend-mode: multiply; background: linear-gradient(#ffb070, #9a86d8); }
-#nap { position: fixed; inset: 0; z-index: 12; padding: 16px max(16px, 50vw - 220px); overflow: auto; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 16px; text-align: center; background: var(--dark); }
+#nap { position: fixed; inset: 0; z-index: 12; padding: 16px max(16px, 50vw - 220px); overflow: auto; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 16px; text-align: center; background: var(--dark); font-family: Andika, Arial, sans-serif; }   /* plain letters for those who learn to read: an a as it is written, a closed B */
 @keyframes nap { from { opacity: 0; } }
 #nap h2 { font-size: var(--title); line-height: 1; }
 #nap h3 { margin: 8px 0 -8px; font-size: var(--text); }
@@ -506,7 +508,8 @@ dd { margin: 0; text-align: right; color: var(--accent); }
 #nap .answers img { width: 72px; height: 72px; display: block; }
 #nap .answers button:disabled { opacity: .3; }
 #nap .help { min-height: 100px; font-size: 21px; }
-#nap .herd { display: grid; grid-template-columns: repeat(10, minmax(0, 26px)); justify-content: center; gap: 4px; margin-top: 8px; }
+#nap .herd { display: grid; grid-template-columns: repeat(5, minmax(0, 26px)) 8px repeat(5, minmax(0, 26px)); justify-content: center; gap: 4px; margin-top: 4px; }
+#nap .herd:not(.wide) > :nth-child(10n + 6) { grid-column: 7; }   /* five and five, with a gap */
 #nap .herd img { width: 100%; height: auto; }
 #nap .herd .away { opacity: .3; }
 #nap .herd.wide { grid-template-columns: repeat(6, minmax(0, 48px)); gap: 6px; }
@@ -515,6 +518,9 @@ dd { margin: 0; text-align: right; color: var(--accent); }
 #nap .series b { font-size: 44px; line-height: 1; color: var(--red); }
 #nap .clock { width: min(240px, 62vw); fill: #ffffff; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; }
 #nap .clock text { fill: var(--ink); stroke: none; font-size: 11px; text-anchor: middle; }
+#nap .compass { width: min(240px, 62vw); fill: #ffffff; stroke: var(--ink); stroke-width: 3; }
+#nap .compass path { fill: var(--red); stroke: none; }
+#nap .model { color: var(--red); font-size: 1.4em; }
 #nap .games { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; }
 #nap .games button { min-height: 54px; }
 #nap .games .go { grid-column: 1 / -1; }
@@ -534,6 +540,10 @@ dd { margin: 0; text-align: right; color: var(--accent); }
   #nap:has(canvas, .lens) > :not(canvas, .lens) { grid-column: 2; }
 }
 #nap .stop { background: none; border-color: transparent; font-size: var(--small); }
+#nap .dark { display: none; }
+#nap.pocket { background: #000; }
+#nap.pocket > * { visibility: hidden; }
+#nap.pocket .dark { visibility: visible; display: block; position: absolute; inset: auto 24px 24px; color: #8a8a8a; }
 #nap .way { width: 100%; max-width: 360px; height: 64px; border-bottom: 8px dotted #c98f5e; }
 #nap .way img { width: 56px; height: 56px; display: block; margin-left: calc(var(--walk, 0) * (100% - 56px)); transition: margin .3s; }
 @media (prefers-reduced-motion: reduce) { #nap { animation: none; } }
