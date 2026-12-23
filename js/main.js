@@ -130,7 +130,7 @@ const lateTip = s => E.trialLeft(s) ? `Das Windrad dreht sich noch ${E.trialLeft
   : s.pipe ? `Kaninchenbau: ${s.pipe.open.length} von ${E.PIPE} Feldern sind offen.` : s.isdn ? `Wippe: ${E.CHANNEL} links und ${E.CHANNEL} rechts in einem Zug!` : '';
 const attackTip = s => `${ATTACK[s.boss.plan.act][1](E.force(s, s.boss.plan.act))} Bring ihn schnell zum Lachen!`;
 // Empty when there is nothing new to say.
-const defaultTip = s => s.mini ? mini.tip(s.mini) : s.puzzle ? puzzleTip(s) : s.stack ? 'Schiebe zum Zielen. Lass los, dann purzelt es.' : held(s).length ? held(s).at(-1)[2] : s.boss?.plan.in === 1 ? attackTip(s) : s.cable && !E.linkUp(s) ? 'Die Leine ist los! Räume das gelbe Feld.' : s.flip ? `Der Wind dreht sich ${inMoves(E.FLIP, s)}.` : lateTip(s) || virusTip(s) || (s.boss ? attackTip(s) : '') || (s.level < E.FROM.special ? 'Tausche zwei Nachbarn. Bring drei Gleiche in eine Reihe!' : source(s) === 'von oben' ? '' : `Neue Tiere kommen ${source(s)}.`);
+const defaultTip = s => s.mini ? mini.tip(s.mini) : s.puzzle ? puzzleTip(s) : s.stack ? 'Schiebe zum Zielen. Lass los, dann purzelt es.' : held(s).length ? held(s).at(-1)[2] : s.boss?.plan.in === 1 ? attackTip(s) : s.cable && !E.linkUp(s) ? 'Die Leine ist los! Räume das gelbe Feld.' : s.flip ? `Der Wind dreht sich ${inMoves(E.FLIP, s)}.` : lateTip(s) || virusTip(s) || (s.boss ? attackTip(s) : '') || (s.level < E.FROM.special && s.moves && s.goals[0]?.t !== undefined ? `Du darfst alle nehmen. Dein Ziel: ${NAME[s.goals[0].t]}.` : s.level < E.FROM.special ? 'Tausche zwei Nachbarn. Bring drei Gleiche in eine Reihe!' : source(s) === 'von oben' ? '' : `Neue Tiere kommen ${source(s)}.`);
 function screen(html, handlers, look = '') {
   const o = $('over');
   o.className = look;
@@ -451,7 +451,7 @@ function help(back) {
   const li = (img, text) => `<li>${pic(img)}<span>${text}</span></li>`;
   const way = (img, name, text) => `<li>${pic(img)}<b>${name}</b><span>${text}</span></li>`;
   screen(`<h2>So geht es</h2>${level <= E.FROM.cards ? '' : `<h3>Wer hilft dir?</h3><ul class="ways">${way(cardArt.joy, 'Sticker', 'Helfen immer, ganz von allein.')}${level < E.FROM.tools ? '' : way(toolArt.spray, 'Helfer', 'Kosten Knochen. Tippe sie an.')}${progress().built.length ? way(stages.silicon, 'Häuser', 'Baust du aus Holz. Sie machen Helfer stärker.') : ''}</ul>`}<ul>
-    ${li(tiles[E.DISK], 'Tausche zwei Nachbarn. Bring drei Gleiche in eine Reihe.')}
+    ${li(tiles[E.DISK], 'Tausche zwei Nachbarn. Bring drei Gleiche in eine Reihe. Alle gehen, auch wenn du andere suchst.')}
     ${level < E.FROM.special ? '' : li(headArt, 'Vier in einer Reihe: ein Flitzer. Er rennt durch die ganze Reihe.') + li(tiles[E.TAPE], 'Eine Ecke aus fünf: ein Wirbler. Er wirbelt alle ringsum auf.') + li(tiles[E.MAGNET], 'Fünf in einer Reihe: eine Pfeife. Sie ruft alle einer Sorte.')}
     ${level < E.FROM.heat ? '' : li(machine(100), 'Jeder Zug macht Trubel. Bei 100 machen alle eine Pause.') + li(tiles[E.FAN], 'Kissen machen alle ruhiger.') + li(heart, `Eine Pause kostet ein Herz. Alle ${SAVE_POINT} Level sind die Herzen wieder voll.`)}
     ${level <= E.FROM.cards ? '' : li(cardArt.packer, 'Nach jedem zweiten Level bekommst du einen Sticker. Manche Sticker sind ein Team.')}

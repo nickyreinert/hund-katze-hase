@@ -1,5 +1,5 @@
 // Bello, the helper: a small dog with a red scarf. In the code he is called atto, like the helper on main. Explains each feature in the level where it unlocks.
-import { DISK, JOY, TAPE, CHIP, NEW, MOUSE, MONITOR, MODEM, RAM, PRINTER, LASER, PAGER, TEE, STAMP, PRINTS, FROM, FAN, BAT, VIRUS, MAGNET, TERM, MAIL, CD, LINK_COOL, LINK_HEAT, COPY, MAIL_COOL, TRIAL, POPUP, CHANNEL, BUNDLE_COOL, PIPE, PIPE_COOL, FINALE, blocked, phase, TOOLS, STAGGER, SLOW, FLIP, cableCells, moves, canUse, undo, solveMove } from './engine.js';
+import { DISK, JOY, TAPE, CHIP, NEW, MOUSE, MONITOR, MODEM, RAM, PRINTER, LASER, PAGER, TEE, STAMP, PRINTS, FROM, FAN, BAT, VIRUS, MAGNET, TERM, MAIL, CD, LINK_COOL, LINK_HEAT, COPY, MAIL_COOL, TRIAL, POPUP, CHANNEL, BUNDLE_COOL, PIPE, PIPE_COOL, FINALE, blocked, phase, TOOLS, STAGGER, SLOW, FLIP, cableCells, moves, canUse, undo, solveMove, move, plain } from './engine.js';
 import { strong } from './workshop.js';
 import { REWIND_FROM } from './rewind.js';
 import { source, isBonus, bonusKind } from './levels.js';
@@ -15,17 +15,24 @@ const cells = (S, test) => S.grid.flatMap((c, i) => test(c, i) ? [i] : []);
 const kind = t => S => cells(S, c => c.t === t);
 const special = S => cells(S, c => c.s || c.t === MAGNET);
 
+// The examples show what this level looks for, and once somebody else. first: a swap that collects it at once.
+const wanted = S => S.goals.find(q => q.k === 'collect')?.t ?? DISK;
+const same = (n, t) => S => Array(n).fill(tiles[t ? t(S) : wanted(S)]);
+const other = S => S.grid.find(c => plain(c) && c.t !== wanted(S)).t;
+const first = S => moves(S).find(m => move(S, ...m).steps.find(q => q.k === 'clear')?.gone.some(q => q.t === wanted(S))) || moves(S)[0];
+
 // One step: text, plus what to point at (point = page element, look = board tiles).
-// art: large pictures above the text.
+// art: large pictures above the text. text, look and art can depend on the level.
 const TOUR = {
   1: [
     { text: 'Wuff! Ich bin Bello.' },
     { text: 'Heute ist Tierfest! Alle Tiere wollen mit.', art: [tiles[DISK], tiles[TAPE], tiles[JOY]] },
-    { text: 'Hier steht, wen du suchst.', point: 'goals' },
-    { text: 'Bring drei Gleiche in eine Reihe!', art: [tiles[DISK], tiles[DISK], tiles[DISK]] },
-    { text: 'Tausche diese zwei. Jetzt du!', look: S => moves(S)[0] },
+    { text: 'Hier steht, was du sammelst.', point: 'goals' },
+    { text: 'Bring drei Gleiche in eine Reihe!', art: same(3) },
+    { text: 'Du darfst auch andere nehmen! Dann kommen neue nach.', art: same(3, other) },
+    { text: 'Tausche diese zwei. Jetzt du!', look: first },
   ],
-  2: [{ text: 'Super! Oft fallen gleich noch mehr zusammen. Das ist eine Kette.' }],
+  2: [{ text: 'Super! Oft fallen gleich noch mehr zusammen. Das ist eine Kette.' }, { text: 'Findest du nichts für dein Ziel? Nimm einfach andere!', art: same(3, other) }],
   [FROM.heat]: [
     { text: 'Hier klebt dein Sticker. Er hilft dir ganz von allein!', point: 'slots' },
     { text: 'Neu: Das ist der Trubel.', point: 'heat' },
@@ -34,7 +41,7 @@ const TOUR = {
     { text: 'Kissen machen alle wieder ruhig. Sammle sie!', look: kind(FAN), art: [tiles[FAN]] },
   ],
   [FROM.special]: [
-    { text: 'Vier Gleiche in einer Reihe! Daraus wird ein Flitzer.', art: [tiles[DISK], tiles[DISK], tiles[DISK], tiles[DISK]] },
+    { text: 'Vier Gleiche in einer Reihe! Daraus wird ein Flitzer.', art: same(4) },
     { text: 'Das ist ein Flitzer.', look: special, art: [headArt] },
     { text: 'Tausche ihn. Dann rennt er durch die ganze Reihe!', look: special },
   ],
@@ -157,7 +164,7 @@ const PARTS = [[], [
   { text: 'Gleich lacht er richtig! Öffne den Kaninchenbau.', look: S => S.pipe.cells },
 ]];
 export const partTour = S => PARTS[phase(S)];
-export const tour = S => S.puzzle?.n ? bookTour(S) : isBonus(S.level) && kindOf(S) !== bonusKind(S.level) ? [] : (TOUR[S.level] || []).map(q => ({ ...q, text: q.text.call ? q.text(S) : q.text }));   // older saves can hold another bonus game than this level has now
+export const tour = S => S.puzzle?.n ? bookTour(S) : isBonus(S.level) && kindOf(S) !== bonusKind(S.level) ? [] : (TOUR[S.level] || []).map(q => ({ ...q, text: q.text.call ? q.text(S) : q.text, art: q.art?.call ? q.art(S) : q.art }));   // older saves can hold another bonus game than this level has now
 
 // Shown once, in the first level from FROM.workshop on. Players who were already further get it too.
 export const WORKSHOP = [
