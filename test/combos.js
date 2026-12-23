@@ -34,4 +34,9 @@ assert(total(E.FROM.virus, E.PAIRS.quarantine, viruses) < total(E.FROM.virus, ['
   assert.deepEqual([[], E.PAIRS.drag].map(cards => E.slide({ ...S, cards }, ...swap).S.heat), [50, 50 - E.DRAG_COOL], 'drag');
   assert.deepEqual([['ups'], E.PAIRS.bypass].map(cards => E.slide({ ...S, cards, heat: 120 }, ...swap).S.heat), [60, 30], 'bypass');
 }
+{   // no card talks about something the player has not met yet
+  const { FROM } = E;
+  const words = { Trubel: FROM.heat, Kissen: FROM.heat, Knochen: FROM.tools, Helfer: FROM.tools, 'Pfütze': FROM.sector, Klette: FROM.virus, Flitzer: FROM.special, Wirbler: FROM.special, 'Hüpfer': FROM.mouse, Ball: FROM.tee, 'Bälle': FROM.tee, Frechdachs: FROM.boss - 1 };
+  for (const c of CARDS) for (const w in words) assert(!c.text(1).includes(w) || c.from >= words[w], `${c.name} comes in level ${c.from}, but ${w} in ${words[w]}`);
+}
 console.log('All combos work.');

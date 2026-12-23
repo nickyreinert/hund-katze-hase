@@ -3,8 +3,8 @@ import { DISK, CHIP, JOY, TAPE, BAT, PAIRS, FROM, DRAG_COOL, active, rnd } from 
 
 const OFTEN = ['Manchmal', 'Oft', 'Meistens'];
 export const CARDS = [
-  { id: 'sink', name: 'Picknickdecke', from: 4, max: 3, text: n => `Jeder Zug macht ${n} Trubel weniger.` },
-  { id: 'fan', name: 'Kuschelkissen', from: 4, max: 3, text: n => `Jedes Kissen beruhigt um ${2 + n} statt 2.` },
+  { id: 'sink', name: 'Picknickdecke', from: FROM.heat, max: 3, text: n => `Jeder Zug macht ${n} Trubel weniger.` },
+  { id: 'fan', name: 'Kuschelkissen', from: FROM.heat, max: 3, text: n => `Jedes Kissen beruhigt um ${2 + n} statt 2.` },
   { id: 'akku', name: 'Knochendose', from: 9, max: 2, tile: BAT, text: n => n === 1 ? 'Zwei Knochen zählen wie drei.' : 'Jeder Knochen zählt doppelt.' },
   { id: 'packer', name: 'Glücksklee', from: 1, max: 3, text: n => `${OFTEN[n - 1]} zählt ein Tier doppelt fürs Ziel.` },
   { id: 'boot', name: 'Wecker', from: 1, max: 3, text: n => `Du startest mit ${n === 1 ? 'einem besonderen Tier' : `${n} besonderen Tieren`}.` },
