@@ -498,7 +498,7 @@ function help(back) {
     ${level < E.FROM.cable ? '' : li(tiles[E.TERM], 'Leine: An der Leine werden alle ruhiger. Dafür müssen beide Pfosten stehen.')}
     ${level < REWIND_FROM ? '' : li(toolArt.rewind, `Krebs: ${REWIND.text}`)}
     ${level < E.FROM.hot ? '' : li(attackArt.fire, 'Ameisen kitzeln. Räume sie weg, sonst wächst der Trubel.')}
-    ${level < E.FROM.mail ? '' : li(tiles[E.MAIL], 'Küken wollen ins Nest am Rand. Räume den Weg frei.')}
+    ${level < E.FROM.mail ? '' : li(tiles[E.MAIL], 'Küken wollen ins Nest am Rand. Räume den Weg frei. Drei in einer Reihe laufen sofort hin.')}
     ${level < E.FROM.trial ? '' : li(tiles[E.CD], `Windrad: Tausche es. Dann entstehen ${E.TRIAL} Züge lang Flitzer.`)}
     ${level < E.FROM.popup ? '' : li(popup, 'Regenwolke: Mach daneben eine Dreierreihe. Dann zieht sie weg.')}
     ${level < E.FROM.isdn ? '' : li(rules.isdn, `Wippe: ${E.CHANNEL} links und ${E.CHANNEL} rechts in einem Zug. Das macht ruhig.`)}

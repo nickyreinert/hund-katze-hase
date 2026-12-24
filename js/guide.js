@@ -112,7 +112,7 @@ const TOUR = {
   [FROM.twin]: [{ text: 'Zwei Schleifen! Hier brauchst du zwei Dreierreihen.', look: S => cells(S, c => c.lock > 1) }],
   [FROM.mail]: [
     { text: 'Küken! Sie wollen ins Nest am Rand.', look: kind(MAIL) },
-    { text: 'Räume den Weg unter ihnen frei. Im Nest sind sie ruhig.' },
+    { text: 'Räume den Weg unter ihnen frei. Oder bring drei Küken in eine Reihe!' },
     { text: `Alle ${COPY} Züge ruft ein Küken ein neues.` },
   ],
   [FROM.trial]: [

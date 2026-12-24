@@ -136,18 +136,18 @@ export function newTile(S) { return { id: S.next++, t: S.wild && rnd(S) < S.wild
 
 // Off switches only clear once nothing else is left (bolted blocks do not count).
 const waiting = grid => grid.some(c => c && c.t !== OFF && c.t !== STONE);
-// Runs of 3 or more; crossing runs of the same kind become one group. A T-piece takes the kind of its run and can belong to two.
+// Runs of 3 or more; crossing runs of the same kind become one group. A T-piece takes the kind of its run and can belong to two. Letters match too, but only each other.
 export function groups(grid) {
   const runs = [], wait = grid.some(c => c?.t === OFF) && waiting(grid);
   for (const [step, startOk] of [[1, i => x(i)], [W, i => y(i)]]) {
     for (let i = 0; i < N; i++) {
       let t = grid[i]?.t;
       const before = startOk(i) ? grid[i - step]?.t : undefined;
-      if (typeof t !== 'number' || (wait && t === OFF) || before === t || before === TEE) continue;
+      if ((typeof t !== 'number' && t !== MAIL) || (wait && t === OFF) || before === t || (before === TEE && t !== MAIL)) continue;
       const cells = [i];
       for (let p = startOk(i) + 1, j = i + step; p < W; p++, j += step) {
         const u = grid[j]?.t;
-        if (t === TEE && typeof u === 'number') t = u; else if (u !== t && u !== TEE) break;
+        if (t === TEE && typeof u === 'number') t = u; else if (u !== t && (u !== TEE || t === MAIL)) break;
         cells.push(j);
       }
       if (cells.length >= 3 && !(grid[i].t === TEE && before === t)) runs.push({ t, cells, dirs: [step], long: cells.length });
@@ -263,13 +263,13 @@ export function deliver(S, turn) {   // a letter reaches its reader
   if (S.boss) hurt(S, turn, RETURN);
 }
 
-function removeTile(S, turn, i, c) {
+function removeTile(S, turn, i, c, home) {   // home: letters that matched, they are delivered from anywhere
   if (S.floor[i]) S.floor[i]--;
   if (c.t === VIRUS) { turn.killed++; return; }
   if (c.t === TERM) return;
   if (c.t === CD) { S.trial = S.moves + TRIAL; return; }
   if (c.t === MAIL) {
-    if (!tray(S).includes(i)) return;   // taken out before: gone, but nobody says thanks
+    if (!home.includes(i) && !tray(S).includes(i)) return;   // taken out before: gone, but nobody says thanks
     deliver(S, turn);
     return;
   }
@@ -295,7 +295,7 @@ export function snap(S, turn, step) { turn.steps.push({ ...step, S: clone(S) });
 // Removes hits (including chained special tiles) and places new special tiles.
 export function clear(S, turn, hits, made = [], start = [], did = []) {   // did: abilities of the tiles matched, for the display
   const queue = [...hits], done = new Set(), gone = [], blasts = [...start];
-  const wait = waiting(S.grid), heat = S.heat, score = S.score, cable = S.cable && linkUp(S) ? cableCells(S) : [];
+  const home = did.flatMap(d => d.t === MAIL ? d.cells : []), wait = waiting(S.grid), heat = S.heat, score = S.score, cable = S.cable && linkUp(S) ? cableCells(S) : [];
   for (let i; (i = queue.shift()) !== undefined;) {
     const c = S.grid[i];
     if (!c || done.has(i)) continue;
@@ -316,7 +316,7 @@ export function clear(S, turn, hits, made = [], start = [], did = []) {   // did
         if (bad.length) S.floor[pick(S, bad)]--;
       }
     }
-    removeTile(S, turn, i, c);
+    removeTile(S, turn, i, c, home);
     if (cable.includes(i) && c.t !== TERM) S.heat = Math.max(0, S.heat - LINK_COOL);
     S.grid[i] = S.cable?.includes(i) && c.t !== TERM ? { id: S.next++, t: TERM } : null;
   }
@@ -353,6 +353,7 @@ export function cascade(S, turn, hot = []) {
     turn.chain++;
     const hits = sent(), made = [], did = [];
     for (const g of found) {
+      if (g.t === MAIL) { hits.unshift(...g.cells); did.push({ t: MAIL, i: g.cells[1], cells: g.cells }); continue; }   // first, before a blast can shield them
       hits.push(...g.cells);
       for (const c of g.cells) if (S.grid[c].t === TEE && g.t !== TEE) { S.grid[c].t = g.t; did.push({ t: TEE, i: c }); }
       for (const c of g.cells) for (const n of neighbours(c)) if (S.grid[n]?.t === VIRUS) hits.push(n);
@@ -555,6 +556,7 @@ export function perform(S, turn, a, b) {   // the swap and everything it sets of
 export function answer(S, turn) {   // what the boss, viruses, letters and gravity do after a move
   if (won(S)) return;
   if (!change(S, turn)) { bossTurn(S, turn); spread(S, turn); pester(S, turn); }
+  if (groups(S.grid).length) { cascade(S, turn); if (!won(S)) change(S, turn); }   // a new letter may complete a line
   if (S.flip && S.moves % FLIP === 0) { S.dir = TURN[S.dir]; snap(S, turn, { k: 'flip' }); }
 }
 

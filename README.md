@@ -16,7 +16,7 @@ Then open http://localhost:8000. Opening `index.html` directly does not work, be
 
 ## Rules from Disk Fever
 
-File names, ids and `FROM` keys are the same as in Disk Fever, so `git fetch https://github.com/nickyreinert/diskfever main && git merge FETCH_HEAD` brings rule fixes over. Keep the own `CNAME`. What differs: texts, pictures, sounds, colours, `GENTLE`, `RELIEF` and `BACKUPS`. Code names such as `heat`, `FAN` or `boss` are the ones from Disk Fever; KONZEPT.md says what they are here.
+File names, ids and `FROM` keys are the same as in Disk Fever, so `git fetch https://github.com/nickyreinert/diskfever main && git merge FETCH_HEAD` brings rule fixes over. Keep the own `CNAME`. What differs: texts, pictures, sounds, colours, `GENTLE`, `RELIEF` and `BACKUPS`, and one rule: three chicks (`MAIL`) in a line go to the nest from anywhere. Code names such as `heat`, `FAN` or `boss` are the ones from Disk Fever; KONZEPT.md says what they are here.
 
 ## Sounds and drawings
 

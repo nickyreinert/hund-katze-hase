@@ -25,6 +25,20 @@ for (let n = 1; n <= 140; n++) for (let seed = 0; seed < 30; seed++) {
 }
 assert.deepEqual([7, 17, 27, 37, 47, 57, 67, 77, 87, 97, 107, 117, 127].map(bonusKind), ['bonus', 'bonus', 'puzzle', 'defrag', 'bonus', 'scan', 'chain', 'bonus', 'puzzle', 'defrag', 'scan', 'chain', 'bonus']);
 
+// Three letters in a line are delivered from anywhere, and a swap may bring them together
+{
+  const S = bare(FROM.mail, { mail: 1 }), put = (S, ...cells) => ({ ...S, grid: S.grid.map((c, i) => cells.includes(i) ? { id: 900 + i, t: MAIL } : c) });
+  for (const from of [put(S, 16, 17, 26), put(S, 16, 17, 26, 19)]) {
+    const n = from.grid.filter(c => c.t === MAIL).length;
+    assert(E.legal(from, 18, 26));
+    const turn = E.move(from, 18, 26), first = step(turn, 'clear');
+    assert.equal(first.gone.filter(g => g.t === MAIL).length, n);
+    assert.equal(first.cool, n * E.MAIL_COOL, 'each one cools');
+    assert(!turn.S.grid.some(c => c.t === MAIL || c.s), 'no special tile comes out of it');
+  }
+  assert(!E.legal(put(S, 16, 26), 18, 26), 'two are not enough');
+  assert.deepEqual(E.groups([MAIL, E.TEE, MAIL, MAIL].map(t => ({ t }))), [], 'the ball does not stand in for a letter');
+}
 // Chain letters
 {
   const S = bare(FROM.mail, { mail: 1 });

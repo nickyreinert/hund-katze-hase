@@ -120,7 +120,10 @@ export function build(n, seed, cards, built = [], { seed: plan = seed, tilt = 0 
   if (has('mail')) {
     S.mail = 1;
     S.goals.push({ k: 'mail' });
-    for (let k = isFirst(n) ? 3 : 4 + (wave(n) >> 1); k > 0; k--) { const i = pick(S, lettersFit(S)); S.grid[i] = { id: S.grid[i].id, t: MAIL }; }
+    for (let k = isFirst(n) ? 3 : 4 + (wave(n) >> 1); k > 0; k--) {   // never three in a line at the start
+      const put = i => S.grid.map((c, j) => i === j ? { id: c.id, t: MAIL } : c);
+      S.grid = put(pick(S, lettersFit(S).filter(i => !groups(put(i)).some(g => g.t === MAIL))));
+    }
   }
   if (has('popup')) { S.popups = []; for (let k = isFirst(n) ? 1 : 2; k > 0; k--) openPopup(S); }
   if (has('trial')) place(2, i => { S.grid[i] = { id: S.grid[i].id, t: CD }; });

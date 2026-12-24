@@ -47,7 +47,7 @@ Ein Match-3-Spiel für Kinder ab etwa 7 Jahren, die gerade lesen lernen. Gleiche
 | Drehende Schwerkraft | Der Wind dreht sich | Der Wind wechselt die Seite. |
 | Tiefe: zwei Schichten | Versteckspiel | Hinter jedem steht schon der Nächste. |
 | Koaxkabel, Abschlusswiderstand | Leine zwischen zwei Pfosten | An der Leine geht es ruhig zu. Fällt ein Pfosten um, laufen alle durcheinander. |
-| Kettenbrief, Ablage | Küken, Nest | Küken wollen nach unten ins Nest. Wer allein ist, ruft ein Geschwisterchen. |
+| Kettenbrief, Ablage | Küken, Nest | Küken wollen nach unten ins Nest. Drei in einer Reihe laufen sofort hin, das gibt es in Disk Fever nicht. Wer allein ist, ruft ein Geschwisterchen. |
 | Probe-CD | Windrad | Rückenwind für fünf Züge. |
 | Werbefenster | Regenwolke | Im Regen will keiner tauschen. Bewegung daneben schiebt die Wolke weg. |
 | ISDN-Kanäle | Wippe | Auf beiden Seiten müssen genug mitmachen. |

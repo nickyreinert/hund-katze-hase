@@ -16,7 +16,7 @@ export const canBuzz = 'vibrate' in navigator && matchMedia('(any-pointer: coars
 export const buzz = (opts, pattern) => canBuzz && opts.vibrate && navigator.vibrate(pattern);
 
 // Abilities of matched tiles: sound, and a short text where the tile leaves something behind.
-const SOUND = { [MOUSE]: 'click', [MONITOR]: 'tube', [MODEM]: 'dial', [RAM]: 'memory', [PRINTER]: 'print', [LASER]: 'laser', [PAGER]: 'beep', [TEE]: 'snap', [STAMP]: 'stamp' };
+const SOUND = { [MOUSE]: 'click', [MONITOR]: 'tube', [MODEM]: 'dial', [RAM]: 'memory', [PRINTER]: 'print', [LASER]: 'laser', [PAGER]: 'beep', [TEE]: 'snap', [STAMP]: 'stamp', [MAIL]: 'mail' };
 const GIFT = { [JOY]: () => 'Ich auch!', [MOUSE]: () => 'Freier Hüpfer!', [RAM]: () => 'Doppelt!', [PAGER]: () => 'Psst!', [LASER]: d => d.n && `+${d.n} Knochen` };
 
 // covered: a full screen menu hides the board, so there is nothing to draw.
