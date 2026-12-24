@@ -18,6 +18,10 @@ Then open http://localhost:8000. Opening `index.html` directly does not work, be
 
 File names, ids and `FROM` keys are the same as in Disk Fever, so `git fetch https://github.com/nickyreinert/diskfever main && git merge FETCH_HEAD` brings rule fixes over. Keep the own `CNAME`. What differs: texts, pictures, sounds, colours, `GENTLE`, `RELIEF` and `BACKUPS`. Code names such as `heat`, `FAN` or `boss` are the ones from Disk Fever; KONZEPT.md says what they are here.
 
+## Sounds and drawings
+
+The dog, cat and rabbit are drawn by hand by the author. The real sounds listed in [SOUNDS.md](SOUNDS.md) come from [elevenlabs.io](https://elevenlabs.io), the rest is calculated by `tools/klang.js`.
+
 ## Saves
 
 `localStorage` keys start with `pfotentrubel.`, save codes with `PFOTEN1.`, caches with `pfotentrubel-`. Nothing is shared with Disk Fever.

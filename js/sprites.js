@@ -1,7 +1,8 @@
-// All graphics are drawn from rectangles on 24×24 pixel sheets, no image files.
+// All graphics are drawn from rectangles on 24×24 pixel sheets, no image files. Only the three friends are drawn by hand, see drawn.js: their sheets have FINE times as many pixels.
 import { NEW, MAX_CHARGE, MOUSE, MONITOR, MODEM, RAM, PRINTER, LASER, PAGER, TEE, STAMP, DISK, CHIP, JOY, TAPE, FAN, BAT, VIRUS, MAGNET, TERM, MAIL, CD, STONE, OFF } from './engine.js';
 import { AWARDS } from './awards.js';
-export const PX = 24;
+import { drawn } from './drawn.js';
+export const PX = 24, FINE = 8;
 
 export function sheet(size, draw, height = size) {
   const c = document.createElement('canvas');
@@ -10,6 +11,16 @@ export function sheet(size, draw, height = size) {
   draw((col, x, y, w = 1, h = 1) => { g.fillStyle = col; g.fillRect(x, y, w, h); }, g);
   return c;
 }
+// A fine sheet is still addressed in 24×24 steps, but holds smooth lines.
+export const fine = (size, draw, height = size) => sheet(size * FINE, (p, g) => { g.scale(FINE, FINE); draw(p, g); }, height * FINE);
+const isFine = img => img.width >= PX * FINE;   // no pixel sheet is that wide
+// Puts a tile of either sort on a canvas: pixels stay sharp, hand drawn lines stay smooth.
+export function put(g, img, x, y, w = PX, h = w) {
+  const was = g.imageSmoothingEnabled;
+  g.imageSmoothingEnabled = isFine(img); g.drawImage(img, x, y, w, h); g.imageSmoothingEnabled = was;
+}
+// The sheet for something made out of this tile: as fine as the tile itself.
+const like = (img, ...rest) => (isFine(img) ? fine : sheet)(...rest);
 export const O = '#3a2418';   // outline: dark brown
 // The same with a dark line around everything drawn, so shapes stand out on any ground. Leave one pixel free at the edge.
 export function inked(size, draw, height = size) {
@@ -54,7 +65,6 @@ const rabbit = (p, mood = 0, [col, inner] = ['#fff6ec', '#ff9fb6']) => {
   oval(p, col, 12, 16, 8.6, 6.8); both(p, inner, 5, 17, 2, 2); eyes(p, 13, 7, mood); p('#f0566a', 11, 17, 2, 1); p(O, 11, 18, 2, 1); p('#ffffff', 10, 19, 4, 3); p('#d9c4b4', 12, 19, 1, 3);
 };
 const ART = {
-  [DISK]: p => dog(p), [JOY]: p => rabbit(p), [TAPE]: p => cat(p),
   [CHIP](p) {   // three logs
     for (const [x, y] of [[7, 17], [17, 17], [12, 8]]) { oval(p, '#7d4420', x, y, 5, 5); oval(p, '#f2c078', x, y, 3.8, 3.8); oval(p, '#c98443', x, y, 2.4, 2.4); oval(p, '#f2c078', x, y, 1.4, 1.4); }
   },
@@ -117,7 +127,8 @@ const ART = {
     p('#f2c078', 2, 18, 20, 3); p('#f2c078', 18, 9, 4, 11); both(p, '#f2c078', 21, 5, 1, 4); p('#f2c078', 18, 5, 1, 4); p('#d99a50', 2, 20, 20, 1); p(O, 20, 11, 1, 2); oval(p, '#b0559c', 10, 12, 8, 8); oval(p, '#dc8cc8', 10, 12, 6, 6); oval(p, '#b0559c', 10, 12, 4, 4); oval(p, '#dc8cc8', 10, 12, 2, 2);
   },
 };
-export const tiles = Object.fromEntries(Object.entries(ART).map(([k, draw]) => [k, inked(PX, draw)]));
+const FRIENDS = { [DISK]: 'dog', [JOY]: 'rabbit', [TAPE]: 'cat' };
+export const tiles = Object.fromEntries([...Object.entries(ART).map(([k, draw]) => [k, inked(PX, draw)]), ...Object.entries(FRIENDS).map(([k, id]) => [k, fine(PX, (p, g) => drawn(g, id, 0, 0, PX, { bold: 1.35 }))])]);
 // Tiles that show a state: a dog that has woken up, and bowls with one to three portions.
 export const warm = inked(PX, p => { shaggy(p, 2); for (const [x, y] of [[4, 3], [20, 3], [12, 2]]) star(p, '#ffe04a', x, y); });
 export const charged = Array.from({ length: MAX_CHARGE + 1 }, (_, n) => inked(PX, (p, g) => { if (n) { oval(p, '#a8642e', 12, 11, 8, 2 + n * 2); for (let k = 0; k < n * 3; k++) p('#e0a050', 6 + k * 5 % 12, 10 - k % (n * 2), 2, 1); p('#e8394a', 3, 12, 18, 9); } g.drawImage(sheet(PX, q => { ART[LASER](q); if (n) q('#e8394a', 3, 12, 18, 2); }), 0, n ? 12 : 0, 24, 12, 0, n ? 12 : 0, 24, 12); if (!n) g.drawImage(tiles[LASER], 0, 0); for (let k = 0; k < n; k++) { p('#ffd23f', 4 + k * 6, 15, 4, 4); p('#fff0a8', 4 + k * 6, 15, 4, 1); } }));
@@ -126,20 +137,20 @@ export const COLOUR = { [DISK]: '#ffb550', [CHIP]: '#d99a5a', [JOY]: '#ffd9e2', 
 export const NAME = { [DISK]: 'Hunde', [CHIP]: 'Holz', [JOY]: 'Kaninchen', [TAPE]: 'Katzen', [FAN]: 'Kissen', [BAT]: 'Knochen', [MOUSE]: 'Hüpfer', [MODEM]: 'Miaukatzen', [PRINTER]: 'Buddler', [MONITOR]: 'Schlafmützen', [TEE]: 'Bälle', [PAGER]: 'Lauscher', [STAMP]: 'Putzkatzen', [LASER]: 'Näpfe', [RAM]: 'Bauhunde', [OFF]: 'Schnecken' };
 
 // Tiles the player cannot move are drawn in grey.
-export const grey = Object.fromEntries(Object.keys(ART).map(t => [t, sheet(PX, (p, g) => {
-  g.drawImage(tiles[t], 0, 0);
-  const pixels = g.getImageData(0, 0, PX, PX), d = pixels.data;
+export const grey = Object.fromEntries(Object.keys(tiles).map(t => [t, like(tiles[t], PX, (p, g) => {
+  put(g, tiles[t], 0, 0);
+  const pixels = g.getImageData(0, 0, tiles[t].width, tiles[t].width), d = pixels.data;
   for (let i = 0; i < d.length; i += 4) d[i] = d[i + 1] = d[i + 2] = 70 + (d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11) * 0.55;
   g.putImageData(pixels, 0, 0);
 })]));
 // Locked tiles sit in a closed basket. One bow means one match, two bows mean two.
 const bow = (p, x) => { p(O, x - 1, 14, 9, 7); p('#e8394a', x, 15, 3, 5); p('#e8394a', x + 4, 15, 3, 5); p('#ffd23f', x + 2, 16, 3, 3); };
-export const locked = Object.fromEntries([DISK, CHIP, JOY, TAPE, FAN, BAT, TERM, ...Object.values(NEW)].map(t => [t, [1, 2].map(n => sheet(PX, (p, g) => {
-  g.drawImage(tiles[t], 0, -1);
+export const locked = Object.fromEntries([DISK, CHIP, JOY, TAPE, FAN, BAT, TERM, ...Object.values(NEW)].map(t => [t, [1, 2].map(n => like(tiles[t], PX, (p, g) => {
+  put(g, tiles[t], 0, -1);
   p(O, 0, 11, 24, 13); p('#d9a45c', 1, 12, 22, 11); for (let y = 0; y < 4; y++) for (let x = y % 2 * 3; x < 22; x += 6) p('#a8703a', 1 + x, 13 + y * 3, Math.min(3, 22 - x), 1); p('#f2cf96', 1, 12, 22, 1);
   for (const x of n > 1 ? [3, 14] : [8]) bow(p, x);
 }))]));
-export const headArt = sheet(PX, (p, g) => { g.drawImage(tiles[DISK], 0, 0); for (const [c, o] of [['#ffffff', 1], ['#e8394a', 0]]) for (let k = 0; k < 5; k++) for (const x of [k, 23 - k]) p(c, x, 11 - k - o, 1 + o, k * 2 + 2 + o * 2); });   // animal that runs along its line, for the rules
+export const headArt = like(tiles[DISK], PX, (p, g) => { put(g, tiles[DISK], 0, 0); for (const [c, o] of [['#ffffff', 1], ['#e8394a', 0]]) for (let k = 0; k < 5; k++) for (const x of [k, 23 - k]) p(c, x, 11 - k - o, 1 + o, k * 2 + 2 + o * 2); });   // animal that runs along its line, for the rules
 export const tiltArt = inked(PX, p => { for (const [y, w] of [[6, 13], [11, 18], [16, 11]]) { p('#5fb8e8', 2, y, w, 2); p('#5fb8e8', 1 + w, y - 3, 2, 4); p('#5fb8e8', w - 1, y - 4, 3, 2); } });   // wind
 // Puddles: a shallow one, and a deep one that needs two matches.
 export const sector = [1, 2].map(n => sheet(26, p => {
@@ -237,9 +248,12 @@ export const machine = heat => sheet(48, (p, g) => {
   g.drawImage(inked(PX, q => { dog(q, heat >= 70 ? 2 : 0); if (heat < 40) { both(q, '#f4a340', 7, 9, 3, 4); both(q, O, 7, 10, 3, 1); both(q, O, 6, 11); both(q, O, 10, 11); q('#fff0d8', 10, 18, 4, 4); q(O, 10, 18); q(O, 13, 18); q(O, 11, 19, 2, 1); } if (heat >= 70) for (const [x, y] of [[4, 3], [20, 2]]) star(q, '#e8394a', x, y); }), 0, 0, 48, 48);
 });
 // All three friends together. mood: 0 awake, 1 asleep.
-export const team = (mood = 0) => sheet(66, (p, g) => {
-  for (const [draw, x, y] of [[cat, 0, 6], [rabbit, 42, 4], [dog, 21, 12]]) g.drawImage(inked(PX, q => draw(q, mood)), x, y);
-  if (mood) for (const [x, y, n] of [[25, 6, 3], [30, 1, 4]]) { p(O, x, y, n, 1); p(O, x, y + n, n, 1); for (let k = 1; k < n; k++) p(O, x + n - k, y + k); }
+export const team = (mood = 0) => mood ? asleep() : fine(66, (p, g) => {
+  for (const [id, x, y, s] of [['cat', 0, 4, 25], ['rabbit', 40, 0, 26], ['dog', 20.5, 13, 23]]) drawn(g, id, x, y, s, { whole: true });
+}, 36);
+const asleep = () => sheet(66, (p, g) => {
+  for (const [draw, x, y] of [[cat, 0, 6], [rabbit, 42, 4], [dog, 21, 12]]) g.drawImage(inked(PX, q => draw(q, 1)), x, y);
+  for (const [x, y, n] of [[25, 6, 3], [30, 1, 4]]) { p(O, x, y, n, 1); p(O, x, y + n, n, 1); for (let k = 1; k < n; k++) p(O, x + n - k, y + k); }
 }, 36);
 // Bello: a small white dog with a brown patch and a red scarf, next to the players all the time. Two frames side by side: quiet, and a small hop while talking.
 const bello = (p, talk) => {
@@ -340,8 +354,8 @@ export const attackArt = {
   turn: inked(PX, p => { p('#5fb8e8', 4, 4, 14, 3); p('#5fb8e8', 17, 4, 3, 12); p('#5fb8e8', 13, 13, 10, 2); p('#5fb8e8', 15, 15, 6, 2); p('#5fb8e8', 17, 17, 2, 3); p('#5fb8e8', 4, 4, 3, 12); p('#c8ecff', 4, 4, 14, 1); }),
   fire: inked(PX, ants),
 };
-const grown = (img, c, r) => sheet(PX + 8, (p, g) => { for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if (Math.abs(x) + Math.abs(y) < r * 1.7) g.drawImage(img, 4 + x, 4 + y); g.globalCompositeOperation = 'source-in'; p(c, 0, 0, PX + 8, PX + 8); });
-export const outline = Object.fromEntries([DISK, CHIP, JOY, TAPE, FAN, BAT, ...Object.values(NEW)].map(t => [t, [2, 3].map(r => sheet(PX + 8, (p, g) => { g.drawImage(grown(tiles[t], '#ffffff', r + 1), 0, 0); g.drawImage(grown(tiles[t], '#e0005a', r), 0, 0); }))]));
+const grown = (img, c, r) => like(img, PX + 8, (p, g) => { for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if (Math.abs(x) + Math.abs(y) < r * 1.7) put(g, img, 4 + x, 4 + y); g.globalCompositeOperation = 'source-in'; p(c, 0, 0, PX + 8, PX + 8); });
+export const outline = Object.fromEntries([DISK, CHIP, JOY, TAPE, FAN, BAT, ...Object.values(NEW)].map(t => [t, [2, 3].map(r => like(tiles[t], PX + 8, (p, g) => { put(g, grown(tiles[t], '#ffffff', r + 1), 0, 0, PX + 8); put(g, grown(tiles[t], '#e0005a', r), 0, 0, PX + 8); }))]));
 
 // Closing scene: night on the hill after the fair, everybody sleeps, Rabatz in the middle of them.
 export const closing = () => sheet(144, (p, g) => {
@@ -355,4 +369,4 @@ export const closing = () => sheet(144, (p, g) => {
   p('#fffaf0', 90, 38, 5, 1); p('#fffaf0', 93, 39); p('#fffaf0', 92, 40); p('#fffaf0', 90, 41, 5, 1); p('#fffaf0', 98, 30, 6, 1); p('#fffaf0', 102, 31); p('#fffaf0', 101, 32); p('#fffaf0', 100, 33); p('#fffaf0', 98, 34, 6, 1);
 }, 78);
 const urls = new WeakMap();
-export function url(c) { if (!urls.has(c)) urls.set(c, c.toDataURL()); return urls.get(c); }
+export function url(c) { if (!urls.has(c)) urls.set(c, c.toDataURL() + (isFine(c) ? '#fine' : '')); return urls.get(c); }

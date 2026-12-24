@@ -9,7 +9,7 @@ Bestellliste zum Abarbeiten. Jede Zeile ist eine Datei. Alles funktioniert auch,
 3. Genau so nennen wie in der Tabelle und in den Ordner `audio/` legen.
 4. `node test/audio.js liste` schreibt die Liste der vorhandenen Dateien neu (`audio/liste.json`). Ohne diesen Schritt findet das Spiel die Datei nicht.
 
-**Testklänge:** In `audio/` liegen für alle Effekte schon berechnete Klänge (`tools/klang.js`). Eine echte Aufnahme mit demselben Namen ersetzt sie einfach. Gibt es mehrere Fassungen, dann alle ersetzen oder die übrigen Testklänge löschen, sonst mischen sich echt und berechnet. Musik gibt es noch keine.
+**Testklänge:** In `audio/` liegen für alle übrigen Effekte berechnete Klänge (`tools/klang.js`). Eine echte Aufnahme mit demselben Namen ersetzt sie einfach. Gibt es mehrere Fassungen, dann alle ersetzen oder die übrigen Testklänge löschen, sonst mischen sich echt und berechnet. Musik gibt es noch keine.
 
 **Für alle Effekte:** `Style for all: warm, playful, real animals, close and natural, soft attack, no reverb tail, no speech, not scary, not shrill.`
 
@@ -21,6 +21,8 @@ Bestellliste zum Abarbeiten. Jede Zeile ist eine Datei. Alles funktioniert auch,
 
 **Lautstärke:** 1 ist laut, 0,3 ist leise. Das regelt das Spiel selbst (`js/sounds.js`). Die Dateien dürfen alle gleich laut sein.
 
+**Echt sind schon** (von elevenlabs.io): `bellen-1` bis `-3`, `bello-1`, `bello-2`, `flitz`, `miau-1` bis `-4`, `huepfer-1`, `holz-1` bis `-3`, `fressen-1` bis `-3`. `bello-3` und `huepfer-2` fehlen mit Absicht, bis es echte gibt. Vorsicht: `tools/klang.js` würde sie wieder berechnen.
+
 ## Paket 1: Damit klingt das Spiel schon gut
 
 | Datei | Wann man es hört | Länge | Schleife | Laut | Text für den Generator |
@@ -31,6 +33,9 @@ Bestellliste zum Abarbeiten. Jede Zeile ist eine Datei. Alles funktioniert auch,
 | `treffer-1.mp3` | Drei Gleiche gefunden. Der häufigste Klang, darum sehr weich. Die Tonhöhe steigt in einer Kette von selbst. | 0,4 s | nein | 0,7 | Soft wooden marimba note with a light pop, bright and round, single hit |
 | `treffer-2.mp3` | wie oben, andere Fassung | 0,4 s | nein | 0,7 | Soft wooden xylophone note with a tiny bubble pop, single hit |
 | `treffer-3.mp3` | wie oben, andere Fassung | 0,4 s | nein | 0,7 | Soft kalimba note with a gentle pluck, single hit |
+| `holz-1.mp3` | Holz ist in der Dreierreihe. Klingt zusammen mit dem Treffer. | 0,45 s | nein | 0,6 | Wooden plank lifted and put down, single soft wooden knock |
+| `holz-2.mp3` | wie oben, andere Fassung | 0,45 s | nein | 0,6 | Wooden plank dropped softly on wood, single |
+| `holz-3.mp3` | wie oben, andere Fassung | 0,45 s | nein | 0,6 | Small log set down on wood, single |
 | `tausch-1.mp3` | Zwei Nachbarn tauschen den Platz. | 0,3 s | nein | 0,5 | Quick light paw shuffle on grass, two soft steps |
 | `tausch-2.mp3` | wie oben, andere Fassung | 0,3 s | nein | 0,5 | Quick soft swish with two tiny paw taps |
 | `richtig.mp3` | Eine Lernaufgabe ist richtig gelöst. Kommt oft, darum tief, warm und kurz. | 0,5 s | nein | 0,6 | Two soft low marimba notes going up, warm and round, short, not bright |
@@ -71,6 +76,7 @@ Bestellliste zum Abarbeiten. Jede Zeile ist eine Datei. Alles funktioniert auch,
 | `miau-1.mp3` | Eine Katze ruft oder putzt. | 0,7 s | nein | 0,7 | Kitten, one short friendly meow |
 | `miau-2.mp3` | wie oben, andere Fassung | 0,7 s | nein | 0,7 | Cat, soft happy trill |
 | `miau-3.mp3` | wie oben, andere Fassung | 0,7 s | nein | 0,7 | Cat, short purr with a tiny meow |
+| `miau-4.mp3` | wie oben, andere Fassung | 0,7 s | nein | 0,7 | Male cat, one short friendly meow |
 | `musik-boss.mp3` | Ein Frechdachs sitzt auf dem Weg. Lustig schleichend, nicht bedrohlich. | 60 s | ja | 0,5 | Playful sneaky instrumental, pizzicato strings, bassoon, wood block, mischievous and funny, never threatening, 110 bpm |
 | `musik-fest.mp3` | Möhrengarten, Spielplatz und Festhügel. | 90 s | ja | 0,45 | Happy village garden party instrumental, small accordion, ukulele, whistling, light snare, bouncy, not too fast, 108 bpm |
 
@@ -80,6 +86,9 @@ Bestellliste zum Abarbeiten. Jede Zeile ist eine Datei. Alles funktioniert auch,
 | --- | --- | --- | --- | --- | --- |
 | `aufwachen.mp3` | Eine Schlafmütze wacht auf. | 0,9 s | nein | 0,7 | Old dog waking up, short yawn, then one surprised happy woof |
 | `napf.mp3` | Ein Napf füllt sich. | 0,6 s | nein | 0,7 | Dry dog food poured briefly into a ceramic bowl |
+| `fressen-1.mp3` | Volle Näpfe werden geleert. Es schmeckt. | 1 s | nein | 0,7 | Small dog eating crunchy dry food, short, close |
+| `fressen-2.mp3` | wie oben, andere Fassung | 1 s | nein | 0,7 | Dog licking a bowl, short, close |
+| `fressen-3.mp3` | wie oben, andere Fassung | 1 s | nein | 0,7 | Dog eating and smacking, funny, short, close |
 | `ball.mp3` | Ein Ball springt mit. | 0,4 s | nein | 0,6 | Rubber ball, two light bounces, toy squeak at the end |
 | `wind.mp3` | Der Wind dreht sich, ein Windrad dreht los. | 1,2 s | nein | 0,7 | Gentle breeze with a paper pinwheel spinning, soft rattle |
 | `klette.mp3` | Eine Klette klebt sich fest. | 0,5 s | nein | 0,5 | Tiny soft sticky pop, like a burr on fur, funny |

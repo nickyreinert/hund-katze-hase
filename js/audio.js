@@ -131,7 +131,7 @@ export function createAudio(opts) {
     ending: () => run([10, 7, 8, 5, 6, 3, 0], 0.22, 0.7),
   };
   // What stands in for sounds without a tone of their own.
-  const SOFT = { huepfer: 'swap', miau: 'magnet', wind: 'line', klette: 'nope', regen: 'popup', leine: 'land', fegen: 'cool', krebs: 'swap', lachen: 'hurt', schlaflied: 'spray', kissen: 'cool', napf: 'land', ball: 'select', fest: 'award', kueken: 'magnet', wirbler: 'bomb' };
+  const SOFT = { holz: 'land', fressen: 'land', huepfer: 'swap', miau: 'magnet', wind: 'line', klette: 'nope', regen: 'popup', leine: 'land', fegen: 'cool', krebs: 'swap', lachen: 'hurt', schlaflied: 'spray', kissen: 'cool', napf: 'land', ball: 'select', fest: 'award', kueken: 'magnet', wirbler: 'bomb' };
 
   document.addEventListener('visibilitychange', () => { if (ctx) document.hidden ? ctx.suspend() : ctx.resume(); });
   return {

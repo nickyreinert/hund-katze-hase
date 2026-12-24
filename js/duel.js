@@ -2,7 +2,7 @@
 import { W } from './engine.js';
 import { url } from './sprites.js';
 
-export function createDuel(board, goals, calm, speed, flip) {   // flip: the board is upside down
+export function createDuel(board, goals, calm, speed, flip, words) {   // flip: the board is upside down, words: numbers may fly
   const middle = r => [r.left + r.width / 2, r.top + r.height / 2];
   const cell = at => { const i = flip() ? W * W - 1 - at : at; const r = board.getBoundingClientRect(), c = r.width / W; return [r.left + (i % W + 0.5) * c, r.top + (Math.floor(i / W) + 0.5) * c]; };
   const portrait = () => goals.querySelector('.boss > img');
@@ -32,7 +32,7 @@ export function createDuel(board, goals, calm, speed, flip) {   // flip: the boa
     if (!face) return;
     const to = middle(face.getBoundingClientRect());
     await Promise.all(shots.slice(0, 9).map(({ art, i }, n) => fly(art, cell(i), to, 380, n * 28, 30)));
-    pop(`+${damage}`, weak);
+    if (words()) pop(`+${damage}`, weak);
     const now = portrait(), d = weak ? 7 : 3;
     if (now) move(now, [0, -d, 0, -d, 0].map((y, k) => ({ transform: `translateY(${y}px) rotate(${y && weak ? k % 4 === 1 ? 9 : -9 : 0}deg)` })), 260);
   }

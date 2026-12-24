@@ -117,7 +117,7 @@ function level(s) {   // the loudest 50 ms decide, and nothing may clip
   const g = Math.min(0.24 / Math.sqrt(loud), 0.85 / peak), end = 0.03 * RATE;
   return s.map((v, i) => v * g * Math.min(1, (s.length - i) / end));
 }
-for (const [id, { variants }] of Object.entries(SOUNDS)) S[id].slice(0, variants || 1).forEach((build, k) => {
+for (const [id, { variants }] of Object.entries(SOUNDS)) S[id]?.slice(0, variants || 1).forEach((build, k) => {
   const file = new URL(`../audio/${id}${variants ? `-${k + 1}` : ''}.mp3`, import.meta.url).pathname;
   if (existsSync(file)) return;
   seed = 1000 + k;

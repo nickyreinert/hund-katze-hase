@@ -2,7 +2,7 @@
 import { cells as diskCells, isDone, files } from './defrag.js';
 import { number, lost } from './scan.js';
 import { state } from './chain.js';
-import { tiles, minis, oval, COLOUR } from './sprites.js';
+import { tiles, minis, oval, COLOUR, put } from './sprites.js';
 
 const SIZE = 208, INK = '#3a2418', CREAM = '#ffffff';
 const FILE = [['#3f6df0', '#142a72', '#8fb0ff'], ['#f08a2c', '#7a3a05', '#ffc98a'], ['#1fa35a', '#0c4a2c', '#7deba8'], ['#e8394a', '#6d0f1c', '#ff9b98'], ['#b04ac4', '#4b1654', '#e79bf2'], ['#d9b01f', '#6b4c05', '#fff0a3'], ['#2a9fb5', '#0b4d5c', '#8df1fb'], ['#8d9ab8', '#39435c', '#d9e2f5']];
@@ -112,7 +112,7 @@ export function createTable(g, ui, calm) {
     box(INK, x - 1, y - 1, CARD + 2, TALL + 2); box('#e2d3bd', x, y, CARD, TALL); box('#fffaf0', x, y, CARD - 1, TALL - 2);
     box(COLOUR[q.t], x + 1, y + 1, CARD - 3, 14);
     text(q.n, x + CARD / 2, y + 14, 16, CREAM, INK);
-    g.drawImage(tiles[q.t], x + 4, y + 16, 24, 24);
+    put(g, tiles[q.t], x + 4, y + 16);
   }
   function chain(m, dt) {
     const s = state(m), key = q => q.t * 9 + q.n;

@@ -1,5 +1,5 @@
 // Pictures of the map: nodes, the token of the player, the ten places in the order of the worlds, and the ground that nodes sit on.
-import { sheet, inked, oval, tiles, O } from './sprites.js';
+import { sheet, fine, put, inked, oval, tiles, O } from './sprites.js';
 
 const plate = (p, col, lit, dark) => { p(O, 1, 0, 18, 20); p(O, 0, 1, 20, 18); p(col, 1, 1, 18, 18); p(lit, 1, 1, 18, 1); p(lit, 1, 1, 1, 18); p(dark, 1, 18, 18, 1); p(dark, 18, 1, 1, 18); };
 const paw = (p, c, x, y) => { oval(p, c, x + 5, y + 8, 4, 3); for (const [a, b] of [[0, 4], [3, 0], [7, 0], [10, 4]]) oval(p, c, x + a, y + b + 1, 1.5, 2); };
@@ -19,7 +19,7 @@ export const token = inked(16, p => {
   oval(p, '#f4a340', 7, 9, 5, 3); p('#f4a340', 1, 4, 2, 5); for (const x of [3, 5, 8, 10]) p('#d9822a', x, 11, 2, 4); oval(p, '#f4a340', 11.5, 5.5, 3.4); p('#fff0d8', 13, 6, 2, 2); p(O, 14, 6); p(O, 12, 4, 1, 2); p('#8a4a22', 8, 3, 2, 5); p('#e8394a', 9, 8, 4, 1);
 });
 export const tick = sheet(10, p => { for (const [c, d] of [[O, 1], ['#ffffff', 0]]) for (const [x, y] of [[1, 4], [2, 5], [3, 6], [4, 5], [5, 4], [6, 3], [7, 2]]) p(c, x - d, y - d, 1 + d * 2, 2 + d * 2); });   // a clean win
-export const layers = sheet(24, (p, g) => { g.globalAlpha = 0.5; g.drawImage(tiles[3], 8, 0, 16, 16); g.globalAlpha = 1; g.drawImage(tiles[0], 0, 6, 18, 18); });   // one animal behind another
+export const layers = fine(24, (p, g) => { g.globalAlpha = 0.5; put(g, tiles[3], 8, 0, 16); g.globalAlpha = 1; put(g, tiles[0], 0, 6, 18); });   // one animal behind another
 
 const grass = p => { oval(p, '#6ec04a', 22, 27, 21, 5); p('#6ec04a', 4, 25, 36, 2); };
 export const PLACE_W = 44, PLACE_H = 28;

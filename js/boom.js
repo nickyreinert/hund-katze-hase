@@ -1,6 +1,6 @@
 // Party effects: rings, confetti and paw prints, and the animals that run off happily. Every burst picks its look at random.
 // Few and soft on purpose: one colour family per burst, pale rings, never many at once.
-import { tiles, sheet, oval } from './sprites.js';
+import { tiles, sheet, oval, put, PX } from './sprites.js';
 
 const LOOKS = [   // colours from the middle outwards, shape of the wave
   { c: ['#fffaf0', '#ffd23f', '#ff9a3c', '#e8394a'], wave: 'ring' },
@@ -73,7 +73,7 @@ export function createBooms(g, CELL, W, calm) {
       p.vy += p.fall * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
       if (p.hop) { p.step += dt * 13; p.y = p.hop - Math.abs(Math.sin(p.step)) * 10; }
       g.globalAlpha = Math.min(1, p.life * 4);
-      if (p.img) g.drawImage(p.img, Math.round(p.x - p.img.width / 2), Math.round(p.y - p.img.height / 2));
+      if (p.img) { const w = p.hop ? PX : p.img.width, h = p.hop ? PX : p.img.height; put(g, p.img, Math.round(p.x - w / 2), Math.round(p.y - h / 2), w, h); }
       else { g.fillStyle = p.c; g.fillRect(Math.round(p.x - p.s / 2), Math.round(p.y - p.s / 2), p.s, p.s); }
     }
     bits = bits.filter(p => p.life > 0 && p.y < SIZE + 20);

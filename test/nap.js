@@ -1,6 +1,7 @@
 // Time limit: when the animals get tired, how long they sleep, and what counts as a break. Usage: node test/nap.js
 import assert from 'node:assert/strict';
 globalThis.document ??= { createElement: () => ({ getContext: () => new Proxy({}, { get: () => () => ({ data: [] }), set: () => true }) }) };
+globalThis.Path2D ??= class {};
 const { FRESH, wakesAt, asleep, dusk, tired, spend, lieDown, LIMITS, RESTS, TASKS, given, night, sleeping, EARLY, LATE, EXTRA, DIM } = await import('../js/nap.js');
 const MIN = 60000, noon = +new Date(2026, 5, 10, 12), on = { ...FRESH, limit: 10, rest: 10 };
 

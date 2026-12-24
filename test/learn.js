@@ -1,6 +1,7 @@
 // Tasks and steps: sums stay in range, every letter can be traced in any direction and written freely, walking counts, running and a phone at rest do not. Usage: node test/learn.js
 import assert from 'node:assert/strict';
 globalThis.document ??= { createElement: () => ({ toDataURL: () => '', getContext: () => new Proxy({}, { get: () => () => ({ data: [] }), set: () => true }) }) };
+globalThis.Path2D ??= class {};
 const { sum, READ, WORDS, LETTERS, path, follow, written, blank, points, rate, hint, GOOD, REACH, mixed } = await import('../js/learn.js');
 const quiz = await import('../js/quiz.js');
 const { counter, turned } = await import('../js/walk.js');

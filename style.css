@@ -13,6 +13,7 @@ body { margin: 0; color: var(--ink); font: 500 var(--text)/1.2 Fredoka, "Trebuch
   background: #a9d67c radial-gradient(circle at 12px 14px, #ffffff 0 3px, transparent 3.5px) 0 0 / 90px 80px; }
 h1, h2, p { margin: 0; }
 img { image-rendering: pixelated; flex: none; }
+img[src$='#fine'] { image-rendering: auto; }
 [hidden] { display: none !important; }
 
 /* In play, one column: what to look at above the board, what to tap below it. --used: height of everything but the board. */

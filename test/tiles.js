@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 // guide.js draws its pictures when it loads: a stand-in for the canvas is enough here
 const pen = new Proxy({}, { get: (_, k) => k === 'getImageData' ? () => ({ data: [] }) : () => {}, set: () => true });
 globalThis.document = { createElement: () => ({ getContext: () => pen }) };
+globalThis.Path2D ??= class {};
 const { TILE, strangers, tour } = await import('../js/guide.js');
 
 const { FROM, NEW, KIN, W, N, DISK, CHIP, JOY, TAPE, FAN, BAT, MOUSE, MONITOR, MODEM, RAM, PRINTER, LASER, PAGER, TEE, STAMP, MAIL, VIRUS } = E, PICK = E.TOOLS[0];
