@@ -22,13 +22,13 @@ export function share(data, { hue: [from, to], sat, val }) {
   return hits / all;
 }
 
-// show(html, handlers) puts a screen up, box holds it. Has to be called from a tap. stop: back without a find, done: all found, fail: no camera.
-export function hunt({ show, box, audio, bello, stop, done, fail }) {
+// show(html, handlers) puts a screen up, box holds it. Has to be called from a tap. stop: back without a find, swap: other tasks instead, done: all found, fail: no camera.
+export function hunt({ show, box, audio, bello, stop, swap, done, fail }) {
   const wanted = COLOURS.map(c => [Math.random(), c]).sort((a, b) => a[0] - b[0]).map(([, c]) => c);   // the first FINDS count, the rest is spare
   let found = 0, held = 0, last = 0, stream, timer, over = false;
   const end = then => { over = true; clearInterval(timer); removeEventListener('pagehide', leave); document.removeEventListener('visibilitychange', leave); stream?.getTracks().forEach(t => t.stop()); then(); };
   const leave = e => { if (e.type === 'pagehide' || document.hidden) end(stop); };   // the camera never runs unseen
-  show(`<i class="dots"></i><h2></h2><div class="lens"><video autoplay muted playsinline></video></div>${bello('Halte die Kamera ganz nah dran. Dann ruhig halten!')}<div class="row"><button data-do="other">Andere Farbe</button><button data-do="back">Zurück</button></div>`, { back: () => end(stop), other: () => { wanted.push(...wanted.splice(found, 1)); next(); } });
+  show(`<i class="dots"></i><h2></h2><div class="lens"><video autoplay muted playsinline></video></div>${bello('Halte die Kamera ganz nah dran. Dann ruhig halten!')}<div class="row"><button data-do="other">Andere Farbe</button><button data-do="swap">Geht gerade nicht</button><button data-do="back">Zurück</button></div>`, { back: () => end(stop), swap: () => end(swap), other: () => { wanted.push(...wanted.splice(found, 1)); next(); } });
   const video = box.querySelector('video'), lens = box.querySelector('.lens');
   const small = document.createElement('canvas'), g = small.getContext('2d', { willReadFrequently: true });
   small.width = small.height = SIDE;
