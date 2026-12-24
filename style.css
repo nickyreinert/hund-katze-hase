@@ -535,7 +535,7 @@ dd { margin: 0; text-align: right; color: var(--accent); }
 #nap .word .on { color: #3fa85a; }
 #nap .word .at { color: var(--red); }
 #nap canvas { width: min(320px, 86vw, 100dvh - 330px); aspect-ratio: 1; background: #ffffff; border: 4px solid #e0a95c; border-radius: 22px; touch-action: none; }
-#nap .lens { flex: none; position: relative; width: min(300px, 80vw, 100dvh - 300px); min-width: 180px; aspect-ratio: 1; border-radius: 22px; overflow: hidden; background: var(--ink); }
+#nap .lens { flex: none; position: relative; width: min(300px, 80vw, 100dvh - 386px); min-width: 180px; aspect-ratio: 1; border-radius: 22px; overflow: hidden; background: var(--ink); }
 #nap .lens video { width: 100%; height: 100%; object-fit: cover; display: block; }
 #nap .lens::after { content: ''; position: absolute; inset: 25%; margin: -10px; border-radius: 50%; border: 10px solid; border-color: transparent; background: conic-gradient(var(--want) calc(var(--held, 0) * 360deg), #ffffffb0 0) border-box; mask: linear-gradient(#000 0 0) padding-box exclude, linear-gradient(#000 0 0); }
 #nap.hunt { gap: 12px; }

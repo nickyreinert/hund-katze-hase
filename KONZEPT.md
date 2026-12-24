@@ -134,7 +134,7 @@ Eltern stellen in den Einstellungen hinter einer Rechenaufgabe die Spielzeit ein
 
 Auf der Startseite und vor jedem zweiten Level. Auf der Startseite bringt jede richtige Aufgabe einen Lernstern, Gassi gehen fünf, Farben suchen drei. Lernsterne sind von den Sternen der Level getrennt, denn die wachsen mit jedem Level und wären ein endloser Vorrat. Man tauscht sie gegen Flitzer (5, höchstens drei warten), Knochentüte (8, eine pro Level) oder Herz (10). Es gibt nur Dinge, die sich verbrauchen, damit niemand auf Dauer stärker wird. Die drei Aufgaben zwischen den Leveln bringen weiter direkt einen Flitzer. Die Spielzeit steht dabei still. Jede Aufgabe lässt sich überspringen. Rechnen richtet sich nach der Einstellung für Eltern: bis 10 plus und minus, ab 20 auch mit Lücke, ab 100 auch Malnehmen und Teilen. Beim Nachfahren sind Reihenfolge und Richtung der Striche egal. Beim freien Schreiben vergleicht `rate` in `js/learn.js` das Gemalte mit dem Buchstaben, Größe und Platz zählen nicht. Lernspiele haben eine eigene Schrift (Andika) mit klaren Buchstaben für Leseanfänger.
 
-Gassi gehen und Farben suchen gehören auch dazu. Beim Gehen ist der Bildschirm schwarz, damit niemand hinschaut, und Rennen zählt nicht. Das Handy muss an bleiben: Im Browser und als installierte App gibt es bei ausgeschaltetem Bildschirm keine Schritte.
+Gassi gehen und Farben suchen gehören auch dazu. Beim Gehen ist der Bildschirm schwarz, damit niemand hinschaut, und Rennen zählt nicht. Wer gerade nicht laufen oder suchen kann, etwa im Zug, tippt auf „Geht gerade nicht“ und bekommt andere Aufgaben für gleich viele Lernsterne. Das Handy muss an bleiben: Im Browser und als installierte App gibt es bei ausgeschaltetem Bildschirm keine Schritte.
 
 ## Klänge
 

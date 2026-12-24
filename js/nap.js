@@ -109,10 +109,12 @@ export function createNap({ audio, busy, between, yawn, gift, purse }) {
     thanks(real ? `Das war schön! Du hast jetzt ${counted(purse.count())}.` : 'Das war schön!', back);
   }
   const sorry = (title, text, back) => show('ask', `<h2>${title}</h2>${bello(text)}<button class="go" data-do="back">Zurück</button>`, { back });
-  const search = (back, real) => hunt({ show: (html, handlers) => show('ask hunt', html, handlers), box, audio, bello, stop: back, done: () => reward(back, real, FINDS), fail: () => box.querySelector('.lens') && sorry('Farben suchen', 'Hier darf ich leider nicht durch die Kamera schauen.', back) });
+  // No room to walk or nothing to look for, on a train for example: other tasks instead, for as many stars.
+  const instead = (back, real, stars) => study(back, () => thanks(real ? `Alles geschafft! Du hast jetzt ${counted(purse.count())}.` : 'Alle Aufgaben sind geschafft!', back), mixed(stars), real ? () => purse.earn(1) : undefined);
+  const search = (back, real) => hunt({ show: (html, handlers) => show('ask hunt', html, handlers), box, audio, bello, stop: back, swap: () => instead(back, real, FINDS), done: () => reward(back, real, FINDS), fail: () => box.querySelector('.lens') && sorry('Farben suchen', 'Hier darf ich leider nicht durch die Kamera schauen.', back) });
   // A walk: real steps for as many stars as a round of tasks. The screen is black while the child walks, so there is nothing to look at. It comes back when the child stands still.
   function stroll(back, real) {
-    show('ask walk', `<h2>Gassi gehen</h2><div class="way"><img src="${url(tiles[DISK])}" alt=""></div><p class="big" role="status"><b>0</b> von ${STEPS} Schritten</p>${bello('Geh langsam mit mir spazieren! Lass das Handy an und steck es ein. Ich belle, wenn wir da sind.')}<p class="dark"></p><button data-do="back">Zurück</button>`, { back: () => { end(); back(); } });
+    show('ask walk', `<h2>Gassi gehen</h2><div class="way"><img src="${url(tiles[DISK])}" alt=""></div><p class="big" role="status"><b>0</b> von ${STEPS} Schritten</p>${bello('Geh langsam mit mir spazieren! Lass das Handy an und steck es ein. Ich belle, wenn wir da sind.')}<p class="dark"></p><div class="row"><button data-do="swap">Geht gerade nicht</button><button data-do="back">Zurück</button></div>`, { back: () => { end(); back(); }, swap: () => { end(); instead(back, real, AMOUNT); } });
     let still, warned = 0;
     const end = () => { clearTimeout(still); stop(); };
     const stop = walk((n, fast) => {
