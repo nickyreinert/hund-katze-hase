@@ -85,4 +85,7 @@ console.log(`Rewind (tape up to ${longest} characters) and all programs of the A
   const { begin } = await import('../js/replay.js'), { history } = await import('../js/progress.js'), log = history(34, false, 7);
   const heat = [0, 1, 2, 6, 9].map(n => begin(7, [...log, ...Array(n).fill({ crash: 1 })]).heatStep);
   if (!(heat[0] > heat[1] && heat[1] > heat[2] && heat[2] > heat[3] && heat[3] === heat[4])) throw Error(`relief: ${heat}`);
+  // The settings turn it off or change how much it helps
+  const at = (n, relief) => begin(7, [...log, ...Array(n).fill({ crash: 1 })], undefined, undefined, relief).heatStep;
+  if (at(3, 0) !== at(0, 0) || !(at(3, 0.3) < at(3, 0.15) && at(3, 0.15) < at(3, 0.05))) throw Error('relief from the settings');
 }

@@ -28,6 +28,7 @@ import { REWIND, REWIND_FROM, hasRewind, taped, onTape, rewind } from './rewind.
 
 const $ = id => document.getElementById(id);
 const save = load(), { opts } = save;
+const relief = () => opts.ease ? opts.easeBy / 100 : 0;   // how much easier each pause makes a level
 const audio = createAudio(opts), view = createView($('board'), audio, opts, () => !$('over').hidden);
 const guide = createGuide($('guide'), view, audio);
 document.documentElement.style.setProperty('--atto', `url(${url(atto)})`);
@@ -159,7 +160,7 @@ function shopButton(small) {
 const soon = (fn, ms) => { later = setTimeout(() => { if (reading) reading = fn; else fn(); }, ms); };
 function startLevel(mapped) {
   const p = progress();
-  save.game.run = begin(save.game.seed, save.game.log, DAILY && { built: built(p) });
+  save.game.run = begin(save.game.seed, save.game.log, DAILY && { built: built(p) }, undefined, relief());
   store(save);
   enter(mapped === true);
 }
@@ -257,7 +258,7 @@ function openMap() {   // only looking: the level on the screen stays as it is
 function replay(n, cheat, k) {
   if (!canReplay(save.game, n, k)) return;
   clearTimeout(later); guide.close();
-  startReplay(save.game, n, cheat, k); store(save); enter();
+  startReplay(save.game, n, cheat, k, relief()); store(save); enter();
 }
 function backToGame() {
   clearTimeout(later); guide.close();
@@ -306,7 +307,7 @@ function next() { BOOK ? S() ? enter() : openPuzzle(book().next) : DAILY && save
 // All backups used: everybody rests, then the same level again. Nothing is taken away, this game is for children.
 function outOfBackups() {
   screen(`<img class="big" src="${url(team(1))}" alt=""><h2>Große Pause</h2>
-    <p>Alle haben sich ausgeruht. Deine Herzen sind wieder voll!</p><p class="hearts" aria-label="${BACKUPS} Herzen">${pic(heart).repeat(BACKUPS)}</p><p>Du behältst alles und bleibst in Level ${progress().level}. Es wird jetzt leichter.</p>
+    <p>Alle haben sich ausgeruht. Deine Herzen sind wieder voll!</p><p class="hearts" aria-label="${BACKUPS} Herzen">${pic(heart).repeat(BACKUPS)}</p><p>Du behältst alles und bleibst in Level ${progress().level}.${opts.ease ? ' Es wird jetzt leichter.' : ''}</p>
     <div class="bar"><button class="go" data-do="go">Noch mal!</button></div>`, { go: () => { save.game.log.push({ rested: 1 }); audio.play('card'); startLevel(); } });
 }
 
@@ -430,23 +431,24 @@ function ending() {
 // The licence of the music asks for titles, author, licence and a note about changes.
 const TUNES = Object.values(MUSIC).map(m => m.title);
 const tunes = () => screen(`<h2>Musik</h2><p>${TUNES.map(t => `„${t}“`).join('<br>')}</p><p>Kevin MacLeod (incompetech.com)</p><p class="credits">Lizenz: Creative Commons, Namensnennung 4.0<br>creativecommons.org/licenses/by/4.0<br>Die Stücke sind leicht bearbeitet.</p><div class="bar"><button class="go" data-do="back">Zurück</button></div>`, { back: settings });
-const VERSION = '1.13';   // goes up with every change that is pushed, see CLAUDE.md
+const VERSION = '1.14';   // goes up with every change that is pushed, see CLAUDE.md
 const TAPS = 9;     // on the version number open the test mode, which has its own saves
 const NEVER = 35;   // seconds without a move until the hint comes: the right end of the slider turns it off
 function settings() {
   const row = (id, name, what) => `<label for="${what ? id : `${id}Vol`}">${name}</label>${what ? `<span>${what}</span>` : `<input id="${id}Vol" type="range" min="0" max="100" step="5" value="${opts[`${id}Vol`]}" aria-label="${name}, Lautstärke">`}<button id="${id}" data-do="flip" data-id="${id}" aria-label="${name}"></button>`;
-  const show = id => { $(id).setAttribute('aria-pressed', opts[id]); $(id).textContent = opts[id] ? 'An' : 'Aus'; };
+  const show = id => { $(id).setAttribute('aria-pressed', opts[id]); $(id).textContent = !opts[id] ? 'Aus' : id === 'ease' ? `${opts.easeBy} %` : 'An'; };
   const pace = () => opts.tempo < 90 ? 'langsam' : opts.tempo > 110 ? 'schnell' : 'normal';
   const after = () => opts.hint < NEVER ? `${opts.hint} s` : 'nie';
   let taps = 0;
-  const ids = ['music', 'sfx', 'rescue', 'cheers', ...(canBuzz ? ['vibrate'] : [])];
-  screen(`<h2>Einstellungen</h2><div class="options">${row('music', 'Musik')}${row('sfx', 'Geräusche')}<label for="tempo">Tempo</label><input id="tempo" type="range" min="50" max="150" step="10" value="${opts.tempo}" aria-label="Tempo der Bewegungen"><output for="tempo">${pace()}</output><label for="hint">Tipp kommt</label><input id="hint" type="range" min="5" max="${NEVER}" step="5" value="${opts.hint}" aria-label="Wartezeit, bis ein Tipp kommt"><output for="hint">${after()}</output>${opts.hush.length ? '<button id="unhush" data-do="unhush">Alle Hinweise wieder zeigen</button>' : ''}${row('rescue', 'Rettung', 'Zeigt, was jetzt hilft')}${row('cheers', 'Sprüche', 'Lob und Punkte fliegen')}${canBuzz ? row('vibrate', 'Brummen', 'Das Gerät brummt mit') : ''}</div><button data-do="nap">Für Eltern: Spielzeit</button><div class="bar"><button class="go" data-do="back">Zurück</button></div><p class="credits"><button class="plain" data-do="version">Version ${VERSION}</button>· Artwork: Anne · <button data-do="tunes">Musik</button></p>`, {
+  const ids = ['music', 'sfx', 'ease', 'rescue', 'cheers', ...(canBuzz ? ['vibrate'] : [])];
+  screen(`<h2>Einstellungen</h2><div class="options">${row('music', 'Musik')}${row('sfx', 'Geräusche')}<label for="tempo">Tempo</label><input id="tempo" type="range" min="50" max="150" step="10" value="${opts.tempo}" aria-label="Tempo der Bewegungen"><output for="tempo">${pace()}</output><label for="hint">Tipp kommt</label><input id="hint" type="range" min="5" max="${NEVER}" step="5" value="${opts.hint}" aria-label="Wartezeit, bis ein Tipp kommt"><output for="hint">${after()}</output>${opts.hush.length ? '<button id="unhush" data-do="unhush">Alle Hinweise wieder zeigen</button>' : ''}<label for="easeBy">Leichter nach Pause</label><input id="easeBy" type="range" min="5" max="30" step="5" value="${opts.easeBy}" aria-label="Wie viel leichter ein Level nach jeder Pause wird"><button id="ease" data-do="flip" data-id="ease" aria-label="Leichter nach Pause"></button>${row('rescue', 'Rettung', 'Zeigt, was jetzt hilft')}${row('cheers', 'Sprüche', 'Lob und Punkte fliegen')}${canBuzz ? row('vibrate', 'Brummen', 'Das Gerät brummt mit') : ''}</div><button data-do="nap">Für Eltern: Spielzeit</button><div class="bar"><button class="go" data-do="back">Zurück</button></div><p class="credits"><button class="plain" data-do="version">Version ${VERSION}</button>· Artwork: Anne · <button data-do="tunes">Musik</button></p>`, {
     back: title, nap: nap.parents, tunes, version: () => { if (++taps === TAPS) goTo('god'); }, unhush: () => { opts.hush = []; store(save); settings(); },
     flip: id => { opts[id] = !opts[id]; audio.apply(); store(save); show(id); if (id === 'vibrate') buzz(opts, 30); },
   });
   ids.forEach(show);
   $('tempo').addEventListener('input', e => { opts.tempo = +e.target.value; e.target.nextElementSibling.textContent = pace(); store(save); });
   $('hint').addEventListener('input', e => { opts.hint = +e.target.value; e.target.nextElementSibling.textContent = after(); store(save); });
+  $('easeBy').addEventListener('input', e => { opts.easeBy = +e.target.value; opts.ease = true; show('ease'); store(save); });
   for (const id of ['music', 'sfx']) {
     const el = $(`${id}Vol`);
     el.addEventListener('input', () => {   // moving a slider also turns its sound on
@@ -655,7 +657,7 @@ function finish() {
   save.game.log.push({ crash: 1 });
   const p = progress();
   store(save); audio.play('crash'); buzz(opts, [80, 60, 120]);
-  soon(() => p.backups <= 0 ? outOfBackups() : screen(`<img class="big" src="${url(team(1))}" alt=""><h2>Kurze Pause!</h2><p>Das war viel Trubel. Jetzt wird es leichter.</p><p class="hearts" aria-label="Noch ${p.backups} ${p.backups === 1 ? 'Herz' : 'Herzen'}">${pic(heart).repeat(p.backups)}</p>${save.game.log.filter(e => e.crash).length === 1 ? note('Das ist nicht schlimm. Wir versuchen es noch mal!') : ''}<div class="bar"><button class="go" data-do="go">Noch mal!</button>${p.trainers && !p.cheat && options(p.level).length ? '<button data-do="trainer">Wunschstein</button>' : ''}</div>`, { go: next, trainer: () => attic.menu(p.level, false, plugIn, next) }), 1100);
+  soon(() => p.backups <= 0 ? outOfBackups() : screen(`<img class="big" src="${url(team(1))}" alt=""><h2>Kurze Pause!</h2><p>Das war viel Trubel.${opts.ease ? ' Jetzt wird es leichter.' : ''}</p><p class="hearts" aria-label="Noch ${p.backups} ${p.backups === 1 ? 'Herz' : 'Herzen'}">${pic(heart).repeat(p.backups)}</p>${save.game.log.filter(e => e.crash).length === 1 ? note('Das ist nicht schlimm. Wir versuchen es noch mal!') : ''}<div class="bar"><button class="go" data-do="go">Noch mal!</button>${p.trainers && !p.cheat && options(p.level).length ? '<button data-do="trainer">Wunschstein</button>' : ''}</div>`, { go: next, trainer: () => attic.menu(p.level, false, plugIn, next) }), 1100);
 }
 // A button below the board that was tapped while tiles were moving works as soon as they are still. Not after a level: then the next screen comes anyway.
 function granted() {
@@ -990,7 +992,7 @@ addEventListener('popstate', () => {
 
 // ---------- Start ----------
 {
-  const p = progress(), s = S() || (BOOK ? make(book().next) : begin(save.game.seed, save.game.log, DAILY && { built: built(p) }));
+  const p = progress(), s = S() || (BOOK ? make(book().next) : begin(save.game.seed, save.game.log, DAILY && { built: built(p) }, undefined, relief()));
   slots(); view.show(s); hud(s); say(defaultTip(s));
   audio.compose(isBoss(s.level) && !BOOK, s.level);
   banner(); title(); show(earn(), 900);

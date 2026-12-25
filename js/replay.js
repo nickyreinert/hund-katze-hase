@@ -16,17 +16,17 @@ export function before(log, n) {
   return at < 0 ? log : log.slice(0, at);
 }
 // The board of the level that comes after this log. Things that can also happen during a level (a stage built, a tile explained, a trainer module plugged in)
-// do not count for the seed, so the same board can be built again later. fixed: workshop and node of the daily level. k: another node than the one on the way.
-export function begin(seed, log, fixed, k) {
-  const p = derive(log), S = build(p.level, hash(seed, p.crashes, log.filter(e => !aside(e)).length), p.cards, fixed ? fixed.built : p.built, fixed ? undefined : k === undefined ? nodeAt(seed, log, p.level) : stepAt(seed, p.level).nodes[k], log.slice(log.findLastIndex(e => 'win' in e) + 1).filter(e => e.crash).length);
+// do not count for the seed, so the same board can be built again later. fixed: workshop and node of the daily level. k: another node than the one on the way. relief: see build().
+export function begin(seed, log, fixed, k, relief) {
+  const p = derive(log), S = build(p.level, hash(seed, p.crashes, log.filter(e => !aside(e)).length), p.cards, fixed ? fixed.built : p.built, fixed ? undefined : k === undefined ? nodeAt(seed, log, p.level) : stepAt(seed, p.level).nodes[k], log.slice(log.findLastIndex(e => 'win' in e) + 1).filter(e => e.crash).length, relief);
   if (p.charged) S.energy = Math.min(MAX_ENERGY, S.energy + CHARGE);
   if (p.cheat && !fixed) S.cheat = p.cheat;
   return S;
 }
 export const canReplay = ({ seed, log }, n, k) => Number.isInteger(n) && n > 0 && n <= wins(log) && (k === undefined || k !== route(seed, log)[n - 1] && Number.isInteger(k) && !!stepAt(seed, n).nodes[k]);
-export function startReplay(game, n, cheat, k) {   // the running level stays in game.run. A replay has only the cheat that was picked for it
+export function startReplay(game, n, cheat, k, relief) {   // the running level stays in game.run. A replay has only the cheat that was picked for it
   if (!canReplay(game, n, k)) return;
-  const { cheat: old, ...run } = begin(game.seed, before(game.log, n), undefined, k);
+  const { cheat: old, ...run } = begin(game.seed, before(game.log, n), undefined, k, relief);
   game.replay = { level: n, run: { ...run, ...(cheat && { cheat }) }, ...(k !== undefined && { k }) };
 }
 // Best result per level: [fewest moves, lowest final heat], each on its own. Lost bonus games and wins with a trainer do not count.
