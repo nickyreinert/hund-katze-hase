@@ -20,7 +20,7 @@ File names, ids and `FROM` keys are the same as in Disk Fever, so `git fetch htt
 
 ## Sounds and drawings
 
-The dog, cat and rabbit are drawn by hand by Anne. The real sounds listed in [SOUNDS.md](SOUNDS.md) come from [elevenlabs.io](https://elevenlabs.io), the rest is calculated by `tools/klang.js`.
+The dog, cat and rabbit are drawn by hand by Anne. The real sounds listed in [SOUNDS.md](SOUNDS.md) come from [elevenlabs.io](https://elevenlabs.io), the rest is calculated by `tools/klang.js`. The music is by Kevin MacLeod ([incompetech.com](https://incompetech.com)), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 ## Saves
 
