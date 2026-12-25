@@ -66,8 +66,9 @@ function mix(S, n) {
 // crashes: how often this level crashed already. Each one makes the PC run a little cooler, so nobody is stuck for good.
 export const RELIEF = 0.14, MAX_RELIEF = 6;
 // People do not play like the bot: how much of the heat above they get, per block of ten levels, and in the boss fight at its end. Tuned with test/human.js and KIND=1, a younger child.
-const GENTLE = [[0.65, 0.65], [0.56, 0.66], [0.73, 0.94], [0.6, 0.68], [0.68, 0.86], [0.59, 0.73], [0.4, 0.38], [0.37, 0.38], [0.39, 0.37], [0.44, 0.39], [0.36, 0.33]];
-const gentle = n => GENTLE[Math.min(block(n), GENTLE.length - 1)][+isBoss(n)];
+const GENTLE = [[0.65, 0.65], [0.62, 0.7], [0.73, 0.94], [0.6, 0.68], [0.68, 0.86], [0.59, 0.73], [0.4, 0.38], [0.37, 0.38], [0.39, 0.37], [0.44, 0.39], [0.36, 0.33]];
+const SNUG = 1.05;   // the same for the small board once there are tools: with so few kinds on it, trouble hardly rose
+const gentle = n => n >= FROM.tools && small(n) ? SNUG : GENTLE[Math.min(block(n), GENTLE.length - 1)][+isBoss(n)];
 export function build(n, seed, cards, built = [], { seed: plan = seed, tilt = 0 } = {}, crashes = 0) {
   const D = { rng: hash(plan, n, 3) };
   const S = { level: n, rng: hash(seed, n), next: 1, cards, built, types: kinds(n),
