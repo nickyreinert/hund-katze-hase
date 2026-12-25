@@ -17,11 +17,11 @@ Bestellliste zum Abarbeiten. Jede Zeile ist eine Datei. Alles funktioniert auch,
 
 **Größe:** zusammen etwa 1 MB Effekte und 16 MB Musik. Effekte lädt das Spiel nach dem ersten Tippen, Musik erst, wenn sie gebraucht wird.
 
-**Varianten:** Dateien mit `-1`, `-2`, `-3` gehören zusammen. Das Spiel nimmt jedes Mal eine andere. Eine reicht zum Anfangen.
+**Varianten:** Dateien mit `-1`, `-2`, `-3` gehören zusammen. Das Spiel nimmt jedes Mal eine andere, nie zweimal dieselbe hintereinander. Eine reicht zum Anfangen.
 
 **Lautstärke:** 1 ist laut, 0,3 ist leise. Das regelt das Spiel selbst (`js/sounds.js`). Die Dateien dürfen alle gleich laut sein.
 
-**Echt sind schon** (von elevenlabs.io): alle Effekte außer `treffer-1` bis `-3`, `pause` und `klette`, die sind noch berechnet. `landen-2` fehlt mit Absicht, bis es eine echte Fassung gibt. Vorsicht: `tools/klang.js` würde sie wieder berechnen.
+**Echt sind schon** (von elevenlabs.io): alle Effekte außer `treffer-1` bis `-3`, `pause` und `klette`, die sind noch berechnet. Vorsicht: `tools/klang.js` würde sie wieder berechnen.
 
 **Musik:** von Kevin MacLeod (incompetech.com), Lizenz [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Ganze Stücke, mono, 96 kbit/s, Stille am Ende entfernt, Lautstärke angeglichen. Die Titel müssen im Spiel stehen (`TUNES` in `js/main.js`). Wer ein Stück tauscht, ändert auch dort den Titel.
 
@@ -50,10 +50,17 @@ Bestellliste zum Abarbeiten. Jede Zeile ist eine Datei. Alles funktioniert auch,
 | `holz-3.mp3` | wie oben, andere Fassung | 0,45 s | nein | 0,6 | Small log set down on wood, single |
 | `tausch-1.mp3` | Zwei Nachbarn tauschen den Platz. | 0,3 s | nein | 0,5 | Quick light paw shuffle on grass, two soft steps |
 | `tausch-2.mp3` | wie oben, andere Fassung | 0,3 s | nein | 0,5 | Quick soft swish with two tiny paw taps |
-| `richtig.mp3` | Eine Lernaufgabe ist richtig gelöst. Kommt oft, darum tief, warm und kurz. | 0,5 s | nein | 0,6 | Two soft low marimba notes going up, warm and round, short, not bright |
+| `tausch-3.mp3` | wie oben, andere Fassung | 0,3 s | nein | 0,5 | Soft brush through grass, single |
+| `richtig-1.mp3` | Eine Lernaufgabe ist richtig gelöst. Kommt oft, darum tief, warm und kurz. | 0,5 s | nein | 0,6 | Two soft low marimba notes going up, warm and round, short, not bright |
+| `richtig-2.mp3` | wie oben, andere Fassung | 0,5 s | nein | 0,6 | Gentle soft chime, short and calm |
 | `bello-1.mp3` | Bello sagt etwas. Klingt wie ein freundlicher Hund, der redet, ohne Worte. | 0,8 s | nein | 0,7 | Friendly dog talking softly, short happy grumble and tiny woof, no words |
 | `bello-2.mp3` | wie oben, andere Fassung | 0,8 s | nein | 0,7 | Friendly dog, curious little whine that ends in a soft woof |
 | `bello-3.mp3` | wie oben, andere Fassung | 0,8 s | nein | 0,7 | Friendly dog, two very soft cheerful woofs |
+| `bello-4.mp3` | wie oben, andere Fassung | 0,8 s | nein | 0,7 | Puppy, short curious sniffing |
+| `bello-5.mp3` | wie oben, andere Fassung | 0,8 s | nein | 0,7 | Puppy, one soft friendly whine |
+| `bello-6.mp3` | wie oben, andere Fassung | 0,8 s | nein | 0,7 | Playful puppy, short happy panting |
+| `bello-7.mp3` | wie oben, andere Fassung | 0,8 s | nein | 0,7 | Puppy, tiny whimper and a soft woof |
+| `bello-8.mp3` | wie oben, andere Fassung | 0,8 s | nein | 0,7 | Small dog, quick excited sniffing |
 | `geschafft.mp3` | Das Level ist geschafft. | 2,5 s | nein | 1 | Short happy fanfare with ukulele, glockenspiel and hand claps, one joyful dog bark at the end |
 | `pause.mp3` | Zu viel Trubel, alle machen eine Pause. Gemütlich, nicht traurig. | 2 s | nein | 0,8 | Cozy sleepy melody going down, soft music box, ends with a gentle dog yawn |
 | `sticker.mp3` | Du bekommst einen Sticker. | 0,8 s | nein | 0,8 | Paper sticker peel and soft pat, followed by a small sparkling chime |
@@ -69,26 +76,35 @@ Bestellliste zum Abarbeiten. Jede Zeile ist eine Datei. Alles funktioniert auch,
 
 | Datei | Wann man es hört | Länge | Schleife | Laut | Text für den Generator |
 | --- | --- | --- | --- | --- | --- |
-| `nein.mp3` | Das geht hier nicht. Freundlich, kein Fehlerton. | 0,4 s | nein | 0,5 | Small dog, short puzzled whimper, cute, gentle |
-| `pfeife.mp3` | Die Hundepfeife ruft alle einer Sorte. | 0,8 s | nein | 0,7 | Soft wooden toy whistle, two friendly notes going up, not shrill |
+| `nein-1.mp3` | Das geht hier nicht. Freundlich, kein Fehlerton. | 0,4 s | nein | 0,5 | Small dog, short puzzled whimper, cute, gentle |
+| `nein-2.mp3` | wie oben, andere Fassung | 0,4 s | nein | 0,5 | Dog, one soft short whine |
+| `nein-3.mp3` | wie oben, andere Fassung | 0,4 s | nein | 0,5 | Puppy, one gentle short whine |
+| `pfeife-1.mp3` | Die Hundepfeife ruft alle einer Sorte. | 0,8 s | nein | 0,7 | Soft wooden toy whistle, two friendly notes going up, not shrill |
+| `pfeife-2.mp3` | wie oben, andere Fassung | 0,8 s | nein | 0,7 | Low soft whistle with a strong trill |
 | `kissen-1.mp3` | Kissen machen alle ruhig. | 0,6 s | nein | 0,5 | Soft fluffy pillow pat with a small relaxed sigh of a puppy |
 | `kissen-2.mp3` | wie oben, andere Fassung | 0,6 s | nein | 0,5 | Plump cushion squeeze, soft and fluffy, tiny content hum |
 | `landen-1.mp3` | Tiere landen auf der Wiese. Sehr leise. | 0,25 s | nein | 0,35 | Very soft small paws landing on grass, single |
 | `landen-2.mp3` | wie oben, andere Fassung | 0,25 s | nein | 0,35 | Very soft tiny thud on a meadow, single |
-| `schlaflied.mp3` | Das Schlaflied macht alle ruhig. | 2 s | nein | 0,8 | Short gentle lullaby on a music box, warm and slow, calm ending |
+| `schlaflied-1.mp3` | Das Schlaflied macht alle ruhig. | 2 s | nein | 0,8 | Short gentle lullaby on a music box, warm and slow, calm ending |
+| `schlaflied-2.mp3` | wie oben, andere Fassung | 2 s | nein | 0,8 | Short gentle lullaby on an acoustic guitar |
 | `frechdachs-1.mp3` | Der Frechdachs spielt einen Streich. Frech, nicht gruselig. | 1 s | nein | 0,9 | Cheeky small animal grumble, funny and grumpy, cartoon like, not scary |
 | `frechdachs-2.mp3` | wie oben, andere Fassung | 1 s | nein | 0,9 | Cheeky giggling badger grunt, funny, mischievous |
+| `frechdachs-3.mp3` | wie oben, andere Fassung | 1 s | nein | 0,9 | Small pig, one deep content grunt |
 | `lachen-1.mp3` | Der Frechdachs muss lachen. | 0,9 s | nein | 0,7 | Small animal, short squeaky giggle, happy |
 | `lachen-2.mp3` | wie oben, andere Fassung | 0,9 s | nein | 0,7 | Bear cub, short soft chuckle, happy |
 | `lachen-3.mp3` | wie oben, andere Fassung | 0,9 s | nein | 0,7 | Goose, short funny laughing honk, soft |
+| `lachen-4.mp3` | wie oben, andere Fassung | 0,9 s | nein | 0,7 | Puppy, one joyful squeal |
+| `lachen-5.mp3` | wie oben, andere Fassung | 0,9 s | nein | 0,7 | Duck, soft happy quacking |
 | `bauen.mp3` | Ein Haus auf dem Bauplatz ist fertig. | 2,2 s | nein | 0,9 | Three wooden hammer knocks, a small saw, then a proud bright chime and a happy bark |
 | `abzeichen.mp3` | Ein Abzeichen, oder ein neuer Ort beginnt. | 1,5 s | nein | 0,8 | Bright small glockenspiel flourish going up with soft sparkles |
 | `huepfer-1.mp3` | Ein Kaninchen hüpft oder buddelt. | 0,5 s | nein | 0,7 | Springy soft boing of a hopping rabbit, small and cute |
 | `huepfer-2.mp3` | wie oben, andere Fassung | 0,5 s | nein | 0,7 | Two quick bouncy hops with a bit of soft digging in soil |
+| `huepfer-3.mp3` | wie oben, andere Fassung | 0,5 s | nein | 0,7 | Trampoline, one quick springy bounce |
 | `miau-1.mp3` | Eine Katze ruft oder putzt. | 0,7 s | nein | 0,7 | Kitten, one short friendly meow |
 | `miau-2.mp3` | wie oben, andere Fassung | 0,7 s | nein | 0,7 | Cat, soft happy trill |
 | `miau-3.mp3` | wie oben, andere Fassung | 0,7 s | nein | 0,7 | Cat, short purr with a tiny meow |
 | `miau-4.mp3` | wie oben, andere Fassung | 0,7 s | nein | 0,7 | Male cat, one short friendly meow |
+| `miau-5.mp3` | wie oben, andere Fassung | 0,7 s | nein | 0,7 | Playful kitten purring |
 | `musik-boss.mp3` | Ein Frechdachs sitzt auf dem Weg. Lustig schleichend, nicht bedrohlich. | 60 s | ja | 0,5 | Playful sneaky instrumental, pizzicato strings, bassoon, wood block, mischievous and funny, never threatening, 110 bpm |
 | `musik-fest.mp3` | Möhrengarten, Spielplatz und Festhügel. | 90 s | ja | 0,45 | Happy village garden party instrumental, small accordion, ukulele, whistling, light snare, bouncy, not too fast, 108 bpm |
 
@@ -96,11 +112,13 @@ Bestellliste zum Abarbeiten. Jede Zeile ist eine Datei. Alles funktioniert auch,
 
 | Datei | Wann man es hört | Länge | Schleife | Laut | Text für den Generator |
 | --- | --- | --- | --- | --- | --- |
-| `aufwachen.mp3` | Eine Schlafmütze wacht auf. | 0,9 s | nein | 0,7 | Old dog waking up, short yawn, then one surprised happy woof |
+| `aufwachen-1.mp3` | Eine Schlafmütze wacht auf. | 0,9 s | nein | 0,7 | Old dog waking up, short yawn, then one surprised happy woof |
+| `aufwachen-2.mp3` | wie oben, andere Fassung | 0,9 s | nein | 0,7 | Relaxed soft yawn |
 | `napf.mp3` | Ein Napf füllt sich. | 0,6 s | nein | 0,7 | Dry dog food poured briefly into a ceramic bowl |
 | `fressen-1.mp3` | Volle Näpfe werden geleert. Es schmeckt. | 1 s | nein | 0,7 | Small dog eating crunchy dry food, short, close |
 | `fressen-2.mp3` | wie oben, andere Fassung | 1 s | nein | 0,7 | Dog licking a bowl, short, close |
 | `fressen-3.mp3` | wie oben, andere Fassung | 1 s | nein | 0,7 | Dog eating and smacking, funny, short, close |
+| `fressen-4.mp3` | wie oben, andere Fassung | 1 s | nein | 0,7 | Squirrel, quick nibbling |
 | `ball.mp3` | Ein Ball springt mit. | 0,4 s | nein | 0,6 | Rubber ball, two light bounces, toy squeak at the end |
 | `wind.mp3` | Der Wind dreht sich, ein Windrad dreht los. | 1,2 s | nein | 0,7 | Gentle breeze with a paper pinwheel spinning, soft rattle |
 | `klette.mp3` | Eine Klette klebt sich fest. | 0,5 s | nein | 0,5 | Tiny soft sticky pop, like a burr on fur, funny |
