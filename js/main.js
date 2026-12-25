@@ -420,7 +420,7 @@ function ending() {
 }
 
 // ---------- Settings ----------
-const VERSION = '1.5';   // goes up with every change that is pushed, see CLAUDE.md
+const VERSION = '1.6';   // goes up with every change that is pushed, see CLAUDE.md
 const NEVER = 35;   // seconds without a move until the hint comes: the right end of the slider turns it off
 function settings() {
   const row = (id, name, what) => `<label for="${what ? id : `${id}Vol`}">${name}</label>${what ? `<span>${what}</span>` : `<input id="${id}Vol" type="range" min="0" max="100" step="5" value="${opts[`${id}Vol`]}" aria-label="${name}, Lautstärke">`}<button id="${id}" data-do="flip" data-id="${id}" aria-label="${name}"></button>`;
