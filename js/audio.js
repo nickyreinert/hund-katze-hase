@@ -33,7 +33,7 @@ export function createAudio(opts) {
       const list = await (await fetch('audio/liste.json')).json(), found = list.map(file => ({ file, ...fileOf(file) }));
       for (const { file, id, music } of found) if (music) names[id] = file;
       await Promise.all(found.filter(f => f.id && !f.music).map(({ file, id }) => decode(file).then(b => { (effects[id] ||= []).push(b); }, () => { /* the generated sound stays */ })));
-      scene();
+      scene(piece);
     } catch { /* no list: everything is generated */ }
   }
 

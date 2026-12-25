@@ -255,6 +255,7 @@ nav .atto { width: 32px; height: 32px; }
 .options span { color: var(--quiet); font-size: var(--small); display: flex; align-items: center; justify-content: space-between; gap: var(--gap); }
 .options button { padding: 0; }
 .credits { font-size: var(--small); color: var(--quiet); }
+.credits button { background: none; border-color: transparent; box-shadow: none; font-size: var(--small); color: var(--quiet); text-decoration: underline; text-underline-offset: 3px; padding: 0 6px; }
 #unhush { grid-column: 1 / -1; padding: 8px; }
 .options output { font-size: var(--small); text-align: center; }
 .options button[aria-pressed=true] { background: var(--go); color: #fff; border-color: #0f5423; }

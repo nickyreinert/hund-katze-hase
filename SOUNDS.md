@@ -9,19 +9,31 @@ Bestellliste zum Abarbeiten. Jede Zeile ist eine Datei. Alles funktioniert auch,
 3. Genau so nennen wie in der Tabelle und in den Ordner `audio/` legen.
 4. `node test/audio.js liste` schreibt die Liste der vorhandenen Dateien neu (`audio/liste.json`). Ohne diesen Schritt findet das Spiel die Datei nicht.
 
-**Testklänge:** In `audio/` liegen für alle übrigen Effekte berechnete Klänge (`tools/klang.js`). Eine echte Aufnahme mit demselben Namen ersetzt sie einfach. Gibt es mehrere Fassungen, dann alle ersetzen oder die übrigen Testklänge löschen, sonst mischen sich echt und berechnet. Musik gibt es noch keine.
+**Testklänge:** In `audio/` liegen für alle übrigen Effekte berechnete Klänge (`tools/klang.js`). Eine echte Aufnahme mit demselben Namen ersetzt sie einfach. Gibt es mehrere Fassungen, dann alle ersetzen oder die übrigen Testklänge löschen, sonst mischen sich echt und berechnet.
 
 **Für alle Effekte:** `Style for all: warm, playful, real animals, close and natural, soft attack, no reverb tail, no speech, not scary, not shrill.`
 
 **Für alle Musikstücke:** `Instrumental only, no vocals, original melody, no imitation of any existing song or artist, even volume, no big intro, no ending, seamless loop, leaves room for sound effects.`
 
-**Größe:** zusammen etwa 1 MB Effekte und 7 bis 10 MB Musik. Effekte lädt das Spiel nach dem ersten Tippen, Musik erst, wenn sie gebraucht wird.
+**Größe:** zusammen etwa 1 MB Effekte und 16 MB Musik. Effekte lädt das Spiel nach dem ersten Tippen, Musik erst, wenn sie gebraucht wird.
 
 **Varianten:** Dateien mit `-1`, `-2`, `-3` gehören zusammen. Das Spiel nimmt jedes Mal eine andere. Eine reicht zum Anfangen.
 
 **Lautstärke:** 1 ist laut, 0,3 ist leise. Das regelt das Spiel selbst (`js/sounds.js`). Die Dateien dürfen alle gleich laut sein.
 
-**Echt sind schon** (von elevenlabs.io): `bellen-1` bis `-3`, `bello-1`, `bello-2`, `flitz`, `miau-1` bis `-4`, `huepfer-1`, `holz-1` bis `-3`, `fressen-1` bis `-3`. `bello-3` und `huepfer-2` fehlen mit Absicht, bis es echte gibt. Vorsicht: `tools/klang.js` würde sie wieder berechnen.
+**Echt sind schon** (von elevenlabs.io): alle Effekte außer `treffer-1` bis `-3`, `pause` und `klette`, die sind noch berechnet. `landen-2` fehlt mit Absicht, bis es eine echte Fassung gibt. Vorsicht: `tools/klang.js` würde sie wieder berechnen.
+
+**Musik:** von Kevin MacLeod (incompetech.com), Lizenz [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Ganze Stücke, mono, 96 kbit/s, Stille am Ende entfernt, Lautstärke angeglichen. Die Titel müssen im Spiel stehen (`TUNES` in `js/main.js`). Wer ein Stück tauscht, ändert auch dort den Titel.
+
+| Datei | Titel |
+| --- | --- |
+| `musik-wiese.mp3` | Carefree |
+| `musik-start.mp3` | Teddy Bear Waltz |
+| `musik-boss.mp3` | Sneaky Adventure |
+| `musik-fest.mp3` | Del Rio Bravo |
+| `musik-traum.mp3` | Melodie Victoria |
+| `musik-hof.mp3` | Cattails |
+| `musik-ende.mp3` | Glitter Blast |
 
 ## Paket 1: Damit klingt das Spiel schon gut
 
