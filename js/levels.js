@@ -63,19 +63,19 @@ function mix(S, n) {
 
 // node: from the map, see map.js. Its seed decides what the level is about (goals, hazards, direction, boss), so the map can show it in advance.
 // seed fills the board and changes with every try. tilt: 1 for a harder level, -1 for an easier one.
-// crashes: how often this level crashed already. Each one makes the PC run a little cooler, so nobody is stuck for good.
-export const RELIEF = 0.14, MAX_RELIEF = 6;
+// crashes: how often this level crashed already. Each one makes the PC run a little cooler, so nobody is stuck for good. relief: how much of the heat each crash takes away, 0 for nothing. The settings change it.
+export const RELIEF = 0.15, MAX_RELIEF = 6;
 // People do not play like the bot: how much of the heat above they get, per block of ten levels, and in the boss fight at its end. Tuned with test/human.js and KIND=1, a younger child.
 const GENTLE = [[0.65, 0.65], [0.62, 0.7], [0.73, 0.94], [0.6, 0.68], [0.68, 0.86], [0.59, 0.73], [0.4, 0.38], [0.37, 0.38], [0.39, 0.37], [0.44, 0.39], [0.36, 0.33]];
 const SNUG = 1.05;   // the same for the small board once there are tools: with so few kinds on it, trouble hardly rose
 const gentle = n => n >= FROM.tools && small(n) ? SNUG : GENTLE[Math.min(block(n), GENTLE.length - 1)][+isBoss(n)];
-export function build(n, seed, cards, built = [], { seed: plan = seed, tilt = 0 } = {}, crashes = 0) {
+export function build(n, seed, cards, built = [], { seed: plan = seed, tilt = 0 } = {}, crashes = 0, relief = RELIEF) {
   const D = { rng: hash(plan, n, 3) };
   const S = { level: n, rng: hash(seed, n), next: 1, cards, built, types: kinds(n),
     grid: Array(N).fill(null), floor: Array(N).fill(0), heat: 0, energy: n === FROM.tools ? 9 : 4, moves: 0, used: 0, chips: 0, score: 0, goals: [], boss: null, target: 0,
     heatStep: n < FROM.heat ? 0 : Math.round((hotter(n) * gentle(n) * (6 + block(n) * 1.9 + block(n) ** 2 * 0.15 + Math.min(0, block(n) - 5) * 0.4 + late(n) * 0.4 + late(n) ** 2 * 0.25 + wave(n) * (1 + block(n) * 0.12)) + heatTilt(n, tilt))) };
   const again = Math.min(MAX_RELIEF, crashes);
-  if (S.heatStep) S.heatStep = Math.max(2, S.heatStep - Math.max(again, Math.round(S.heatStep * RELIEF * again)));   // at least 1° for each crash
+  if (S.heatStep && relief) S.heatStep = Math.max(2, S.heatStep - Math.max(again, Math.round(S.heatStep * relief * again)));   // at least 1° for each crash
   if (isPuzzle(n)) {
     const r = Math.round((n - FROM.puzzle) / 50), swaps = r ? Math.min(6, 3 + r) : 2;   // r: how many puzzles came before. The first one is a warm-up
     S.dir = 'down'; S.heatStep = 0; S.cards = [];   // cards have no effect here
