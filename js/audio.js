@@ -1,6 +1,6 @@
 // Plays real sounds from audio/ (table: sounds.js). A missing file never breaks anything: effects fall back to quiet generated tones, music stays silent.
 // Loading: nothing before the first tap, then the effects, then only the piece of music that is needed. Each file is decoded once. MP3 plays in every browser.
-import { SOUNDS, MUSIC, pieceFor, fileOf } from './sounds.js';
+import { SOUNDS, MUSIC, pieceFor, fileOf, vary } from './sounds.js';
 
 const VOICES = 8;      // sounds at the same time
 const GAP = 0.05;      // the same sound not twice within this time
@@ -80,7 +80,7 @@ export function createAudio(opts) {
     if (quiet) step(late);
     if (!list) return tones[name in tones ? name : SOFT[id] || 'made'](arg);
     const n = ctx.createBufferSource(), g = ctx.createGain();
-    n.buffer = list[Math.random() * list.length | 0];
+    n.buffer = vary(list);
     n.playbackRate.value = rise ? 2 ** (Math.min(9, (arg.chain || 1) - 1) / 12) : 0.97 + Math.random() * 0.06;
     g.gain.value = vol;
     n.connect(g).connect(sfx); n.start(at);
