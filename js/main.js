@@ -6,6 +6,7 @@ import { derive, aside, fresh, history, played, load, store, toCode, fromCode, F
 import { tiles, stages, locked as lockedArt, headArt, tiltArt, tools as toolArt, sector, boss as bossArt, attackArt, machine, atto, badge, cardArt, closing, team, heart, url, NAME, swaps, minis, popup, rules, programs, icons } from './sprites.js';
 import { theme } from './themes.js';
 import { createAudio } from './audio.js';
+import { MUSIC } from './sounds.js';
 import { solve } from './puzzle.js';
 import { make, notes, isMaster, CHAPTER, TWISTS } from './book.js';
 import { createView, buzz, canBuzz } from './view.js';
@@ -33,7 +34,7 @@ document.documentElement.style.setProperty('--atto', `url(${url(atto)})`);
 const faces = [0, 20, 40, 55, 70, 90].map(machine);
 const num = n => n.toLocaleString('de-DE', { maximumFractionDigits: 1 });
 const pic = c => `<img src="${url(c)}" alt="">`;
-let god = null, later, install = null, busy = false, reading = null, tool = null, down = -1, idle, bossPics = {};
+let god = null, later, install = null, busy = false, wish = null, reading = null, tool = null, down = -1, idle, bossPics = {};
 
 // The level on the screen: the running one, or a replay of an earlier one next to it. A replay sees the log of its time.
 const slot = () => save.game.replay || save.game;
@@ -364,7 +365,7 @@ function puzzleHelp(step) {
   guide.show(S(), [q], spots => { view.ui.hint = spots.length ? spots : null; }, q.more ? [q.more[0], more[q.more[1]]] : ['Alle Regeln', () => help(close)]);
 }
 async function playOut() {
-  for (let m; S() && (m = solve(S().grid, S().puzzle.left, S().dir));) {
+  for (let m; S() && $('over').hidden && !guide.open && (m = solve(S().grid, S().puzzle.left, S().dir));) {
     busy = true; view.ui.hint = m;
     await new Promise(r => setTimeout(r, 800 * 100 / opts.tempo));
     await run(E.solveMove(S(), ...m));
@@ -426,9 +427,9 @@ function ending() {
 
 // ---------- Settings ----------
 // The licence of the music asks for titles, author, licence and a note about changes.
-const TUNES = ['Carefree', 'Teddy Bear Waltz', 'Sneaky Adventure', 'Del Rio Bravo', 'Melodie Victoria', 'Cattails', 'Glitter Blast'];
+const TUNES = Object.values(MUSIC).map(m => m.title);
 const tunes = () => screen(`<h2>Musik</h2><p>${TUNES.map(t => `„${t}“`).join('<br>')}</p><p>Kevin MacLeod (incompetech.com)</p><p class="credits">Lizenz: Creative Commons, Namensnennung 4.0<br>creativecommons.org/licenses/by/4.0<br>Die Stücke sind leicht bearbeitet.</p><div class="bar"><button class="go" data-do="back">Zurück</button></div>`, { back: settings });
-const VERSION = '1.11';   // goes up with every change that is pushed, see CLAUDE.md
+const VERSION = '1.12';   // goes up with every change that is pushed, see CLAUDE.md
 const TAPS = 9;     // on the version number open the test mode, which has its own saves
 const NEVER = 35;   // seconds without a move until the hint comes: the right end of the slider turns it off
 function settings() {
@@ -655,6 +656,12 @@ function finish() {
   store(save); audio.play('crash'); buzz(opts, [80, 60, 120]);
   soon(() => p.backups <= 0 ? outOfBackups() : screen(`<img class="big" src="${url(team(1))}" alt=""><h2>Kurze Pause!</h2><p>Das war viel Trubel. Jetzt wird es leichter.</p><p class="hearts" aria-label="Noch ${p.backups} ${p.backups === 1 ? 'Herz' : 'Herzen'}">${pic(heart).repeat(p.backups)}</p>${save.game.log.filter(e => e.crash).length === 1 ? note('Das ist nicht schlimm. Wir versuchen es noch mal!') : ''}<div class="bar"><button class="go" data-do="go">Noch mal!</button>${p.trainers && !p.cheat && options(p.level).length ? '<button data-do="trainer">Wunschstein</button>' : ''}</div>`, { go: next, trainer: () => attic.menu(p.level, false, plugIn, next) }), 1100);
 }
+// A button below the board that was tapped while tiles were moving works as soon as they are still. Not after a level: then the next screen comes anyway.
+function granted() {
+  const b = S() && wish;
+  wish = null; b?.click();
+  return !!b;
+}
 async function run({ S: after, steps }) {
   busy = true; clearTimeout(idle); guide.wave(); view.ui.hint = null; view.ui.best = null; view.ui.sel = -1; tool = null; view.ui.aim = false;
   if (god?.safe && after.heat >= 100) after.heat = 99;
@@ -666,7 +673,10 @@ async function run({ S: after, steps }) {
   if (E.bonus(after) ? E.bonusOver(after) : E.won(after) || E.crashed(after)) finish(); else rest();
   show(got, S() ? 0 : 900);
   busy = false;
-  if (changed && S()) guide.show(after, partTour(after), () => { rest(); $('board').focus({ preventScroll: true }); });
+  if (changed && S()) {
+    wish = null;
+    guide.show(after, partTour(after), () => { rest(); $('board').focus({ preventScroll: true }); });
+  } else if (granted()) return;
   else if (S() && !locked()) meetSticker(steps.at(-1).helped || []) || warn();
 }
 // The tumbling game is played with help at first: pull the piece to the bright columns and let go, then turn one.
@@ -734,6 +744,7 @@ async function trySwap(a, b) {
     else { say('Nicht vergessen: immer drei Gleiche in eine Reihe!', 'three'); view.announce('Immer drei!'); }
   }
   busy = false;
+  granted();
 }
 function tap(i) {
   if (tool) {
@@ -857,11 +868,41 @@ $('help').addEventListener('click', () => {
   guide.show(S(), [advice(S())], spots => { view.ui.hint = spots.length ? spots : null; rest(); }, ['Alle Regeln', () => help(() => { close(); rest(); })]);
 });
 $('menu').addEventListener('click', () => { if (!busy && !guide.open && $('over').hidden) title(); });
+document.querySelector('nav').addEventListener('click', e => {
+  const b = e.target.closest('nav > button:not(#tune)');
+  if (!b || !busy) return;
+  e.stopPropagation(); wish = b; view.hurry();
+}, true);
 $('map').hidden = DAILY || BOOK;
 $('map').addEventListener('click', openMap);
 $('earned').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { noticeOver(); readAbout(b.dataset.id); } });
 $('replay').addEventListener('click', e => { if (e.target.closest('button') && !pause()) backToGame(); });
 addEventListener('keydown', e => { if (e.key.toLowerCase() === 'm' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest('input, textarea, select') && !$('over').contains(e.target)) openMap(); });
+
+// ---------- Music on the board ----------
+const player = $('player');
+function tuner(open = true) {
+  player.hidden = !open; $('tune').setAttribute('aria-expanded', open);
+  if (open) player.innerHTML = `<b>${opts.music ? audio.title : 'Musik ist aus'}</b><button data-do="flip" aria-pressed="${opts.music}">${opts.music ? 'An' : 'Aus'}</button>
+    <input type="range" min="0" max="100" step="5" value="${opts.musicVol}" aria-label="Wie laut die Musik ist"><button class="next" data-do="next">Nächstes Lied</button>`;
+}
+$('tune').addEventListener('click', () => { audio.start(); tuner(player.hidden); });
+player.addEventListener('click', e => {
+  const what = e.target.closest('button')?.dataset.do;
+  if (!what) return;
+  opts.music = what === 'next' || !opts.music;
+  if (what === 'next') audio.next();
+  audio.apply(); store(save); tuner();
+  player.querySelector(`[data-do=${what}]`).focus();
+});
+player.addEventListener('input', e => {   // moving the slider also turns the music on
+  opts.musicVol = +e.target.value; opts.music = true;
+  audio.apply(); store(save);
+  player.querySelector('b').textContent = audio.title;
+  const b = player.querySelector('[data-do=flip]'); b.setAttribute('aria-pressed', true); b.textContent = 'An';
+});
+player.addEventListener('keydown', e => { if (e.key !== 'Escape') return e.stopPropagation(); tuner(false); $('tune').focus(); });
+addEventListener('pointerdown', e => { if (!player.hidden && !e.target.closest('#player, #tune')) tuner(false); }, true);
 
 // ---------- App ----------
 const tapped = on => document.documentElement.classList.toggle('tap', on);
@@ -931,6 +972,7 @@ addEventListener('click', e => {
 addEventListener('popstate', () => {
   if (location.hash !== HERE) return;   // another mode, the page loads again
   const top = [$('god'), $('nap'), $('duo'), $('over')].find(el => el && !el.hidden);
+  if (!top && !player.hidden) { tuner(false); return holdBack(); }
   if (top === $('over') && top.querySelector('.logo')) return;
   const asks = top === $('duo') && top.querySelector('.out:not([hidden])');
   const way = !top ? $('menu') : asks || OUT.map(q => top.querySelector(`[data-${q}]:enabled:not([hidden])`)).find(Boolean);

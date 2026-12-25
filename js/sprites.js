@@ -1,4 +1,4 @@
-// All graphics are drawn from rectangles on 24×24 pixel sheets, no image files. Only the three friends are drawn by hand, see drawn.js: their sheets have FINE times as many pixels.
+// All graphics are drawn from rectangles on 24×24 pixel sheets, no image files. Only the three friends and their relatives are drawn by hand, see drawn.js: their sheets have FINE times as many pixels.
 import { NEW, MAX_CHARGE, MOUSE, MONITOR, MODEM, RAM, PRINTER, LASER, PAGER, TEE, STAMP, DISK, CHIP, JOY, TAPE, FAN, BAT, VIRUS, MAGNET, TERM, MAIL, CD, STONE, OFF } from './engine.js';
 import { AWARDS } from './awards.js';
 import { drawn } from './drawn.js';
@@ -45,15 +45,6 @@ const dog = (p, mood = 0) => {
   eyes(p, 9, 7, mood); p(O, 10, 14, 4, 2); p(O, 11, 16, 2, 2);
   if (mood !== 1) { p('#f0566a', 10, 18, 4, 4); p('#c93a50', 12, 18, 1, 3); }
 };
-// More breeds: a shaggy grey one with a beard, a long brown one with a yellow helmet, a white one with a patch.
-const shaggy = (p, mood = 0) => {
-  oval(p, '#7f8b9c', 12, 12, 9, 9); for (let k = 0; k < 6; k++) both(p, '#7f8b9c', 2 + (k & 1), 7 + k * 2, 3, 1); both(p, '#5d6878', 2, 5, 4, 7); both(p, '#5d6878', 3, 3, 3, 3);
-  oval(p, '#dfe6ee', 12, 17, 7, 5); for (const x of [6, 9, 12, 15]) p('#dfe6ee', x, 20, 2, 3); both(p, '#dfe6ee', 5, 7, 5, 2); eyes(p, 9, 6, mood); p(O, 10, 14, 4, 2);
-};
-const digger = p => {
-  oval(p, '#a8582c', 12, 14, 7.4, 8); oval(p, '#7a3b1a', 4, 15, 2.8, 6.4); oval(p, '#7a3b1a', 20, 15, 2.8, 6.4); oval(p, '#f0b878', 12, 18.5, 4.4, 3.6); both(p, '#f0b878', 7, 9, 3, 1); eyes(p, 11, 7, 0); p(O, 10, 16, 4, 2); p('#f0566a', 11, 20, 2, 2);
-  oval(p, '#ffd23f', 12, 6, 8, 5); p('#ffd23f', 3, 7, 18, 3); p('#d9930f', 3, 9, 18, 1); p('#fff0a8', 8, 2, 3, 5); p('#d9930f', 13, 1, 1, 6);
-};
 const cat = (p, mood = 0, [col, light, dark, eye] = ['#8f88d0', '#b9b3ee', '#655da8', '#e8f06a']) => {
   ear(p, col, 2, 1, 11); ear(p, '#ffb3c4', 3, 4, 6); oval(p, col, 12, 14, 10.4, 8);
   p(dark, 11, 6, 2, 4); both(p, dark, 7, 7, 2, 3); p(light, 7, 18, 10, 3); p(light, 8, 17, 8, 1);
@@ -75,29 +66,6 @@ const ART = {
   [BAT](p) {   // biscuit in the shape of a bone
     for (const [x, y] of [[5, 8], [5, 15], [19, 8], [19, 15]]) { oval(p, '#d9930f', x, y + 0.6, 4, 4); oval(p, '#ffd23f', x, y, 3.8, 3.8); } p('#d9930f', 5, 9, 14, 7); p('#ffd23f', 5, 8, 14, 6); p('#fff0a8', 4, 5, 3, 1); p('#fff0a8', 8, 8, 8, 1); for (const x of [8, 12, 16]) p('#b5760a', x, 11);
   },
-  [MOUSE](p) {   // rabbit in the middle of a jump
-    oval(p, '#e9b98c', 10, 15, 7.5, 5); oval(p, '#e9b98c', 17.5, 10, 4.2, 4.2); oval(p, '#e9b98c', 12, 4.6, 5, 2); oval(p, '#e9b98c', 14.5, 7, 4, 1.8); p('#ff9fb6', 9, 4, 6, 1); oval(p, '#fffaf0', 3.5, 12, 2.6, 2.6);
-    p('#c98f5e', 2, 19, 7, 3); p('#c98f5e', 16, 17, 6, 2); p('#fffaf0', 9, 17, 6, 2); p(O, 18, 8, 2, 3); p('#fffaf0', 18, 8); p('#f0566a', 21, 11);
-  },
-  [PRINTER](p) {   // rabbit that digs in a flower pot
-    oval(p, '#fff6ec', 8, 6, 2.6, 5); oval(p, '#fff6ec', 16, 6, 2.6, 5); both(p, '#ff9fb6', 7, 3, 2, 6); oval(p, '#fff6ec', 12, 12, 6.5, 4); both(p, O, 8, 10, 2, 3);
-    p('#7a4a28', 3, 13, 18, 2); for (const x of [1, 20]) oval(p, '#7a4a28', x + 1.5, 11, 2, 1.6); p('#4b3f8f', 4, 17, 16, 5); p('#6f62c0', 5, 17, 2, 5); p('#4b3f8f', 2, 15, 20, 3); p('#8f82e0', 2, 15, 20, 1); p('#ff8a2a', 11, 18, 3, 3); p('#6ec04a', 14, 18, 2, 1);
-  },
-  [PAGER](p) {   // grey rabbit, one ear up, one ear bent, listening
-    oval(p, '#7f9dbb', 8, 7, 3, 6.6); p('#ff9fb6', 7, 3, 2, 8); oval(p, '#7f9dbb', 16, 8, 3, 4); oval(p, '#7f9dbb', 19.5, 6, 3.4, 2.4); p('#ff9fb6', 17, 5, 4, 2);
-    oval(p, '#7f9dbb', 11.5, 16, 8.4, 6.8); both(p, O, 7, 13, 3, 4); p('#fffaf0', 7, 13, 1, 2); p('#fffaf0', 14, 13, 1, 2); oval(p, '#e4eef6', 12, 19, 4, 2.6); p('#f0566a', 11, 17, 2, 1);
-    p('#e06a00', 2, 3, 2, 7); p('#e06a00', 3, 1, 1, 2); p('#e06a00', 3, 10, 1, 2);
-  },
-  [MONITOR](p) {   // shaggy dog in a nightcap
-    shaggy(p, 1); for (let k = 0; k < 8; k++) p(k > 5 ? '#fffaf0' : k % 3 === 2 ? '#8fb6ff' : '#3f6fd8', 11 - k, 1 + k, 6 + k * 1.2 | 0, 1); p('#3f6fd8', 15, 2, 5, 3); p('#3f6fd8', 18, 4, 3, 3); oval(p, '#fffaf0', 20.5, 8, 2, 2);
-  },
-  [MODEM](p) {   // black cat that calls
-    cat(p, 1, ['#4a4263', '#6d6390', '#332c49']); p('#fffaf0', 7, 16, 10, 1); oval(p, '#a81f3c', 12, 18.5, 4, 3.6); p('#ff8fa3', 10, 20, 4, 2); p('#fffaf0', 9, 16); p('#fffaf0', 14, 16);
-  },
-  [STAMP](p) {   // cream cat with a headscarf and soap bubbles
-    cat(p, 0, ['#f6dfb4', '#fffaf0', '#e0b878', '#7fd0f0']); p('#e8394a', 4, 6, 16, 4); p('#e8394a', 6, 5, 12, 1); for (const x of [5, 9, 13, 17]) p('#fffaf0', x, 7, 2, 2); oval(p, '#c5f1ff', 19, 19, 3, 3); p('#ffffff', 18, 17, 1, 1); oval(p, '#c5f1ff', 4, 20, 2, 2);
-  },
-  [RAM]: digger,
   [LASER](p) {   // bowl: three paw marks show how full it is
     p('#c22436', 3, 12, 18, 9); p('#e8394a', 3, 11, 18, 8); p('#e8394a', 2, 14, 20, 7); p('#ff8f8f', 3, 11, 18, 1); oval(p, '#7a1522', 12, 11, 9, 2.4); for (const x of [4, 10, 16]) p('#7a1522', x, 15, 4, 4);
   },
@@ -127,10 +95,44 @@ const ART = {
     p('#f2c078', 2, 18, 20, 3); p('#f2c078', 18, 9, 4, 11); both(p, '#f2c078', 21, 5, 1, 4); p('#f2c078', 18, 5, 1, 4); p('#d99a50', 2, 20, 20, 1); p(O, 20, 11, 1, 2); oval(p, '#b0559c', 10, 12, 8, 8); oval(p, '#dc8cc8', 10, 12, 6, 6); oval(p, '#b0559c', 10, 12, 4, 4); oval(p, '#dc8cc8', 10, 12, 2, 2);
   },
 };
+// Their relatives with a talent: the same drawings, with something added that shows the talent.
+const pen = g => (path, fill, line = 0.95) => { const q = new Path2D(path); g.lineCap = g.lineJoin = 'round'; if (fill) { g.fillStyle = fill; g.fill(q); } if (line) { g.lineWidth = line; g.strokeStyle = O; g.stroke(q); } };
+const ring = (x, y, rx, ry = rx) => `M${x - rx},${y}a${rx},${ry} 0 1,0 ${rx * 2},0a${rx},${ry} 0 1,0 ${-rx * 2},0Z`;
+const GREY = { bold: 1.35, col: '#b4c1d0', ear: '#66758a' };
+const KINDRED = {
+  [MOUSE](g, draw) {   // rabbit in the middle of a jump
+    draw(ring(2.6, 14.4, 2), '#ffffff'); draw('M9,19.5C6,23.6 2.2,23.4 1.4,21.8C1.2,20.4 3.6,19.8 5.4,18.6Z', '#fff6ec'); draw('M15,18.6C18.5,20.4 22,20.4 22.8,18.8C22.8,17.2 19,16.8 16.4,15.4Z', '#fff6ec');
+    draw('M3.4,17.4C2.6,12.4 7.4,9.8 12,11.4C17,13 18.6,16.6 16.4,19C13.6,21.8 4.6,22 3.4,17.4Z', '#fff6ec'); drawn(g, 'rabbit', 6.4, -0.2, 17.6, { bold: 1.8 });
+  },
+  [PRINTER](g, draw) {   // rabbit that digs in a flower pot
+    drawn(g, 'rabbit', 2.6, -0.3, 18.8, { bold: 1.7 });
+    draw('M4.4,18.6H19.6L18.2,23.4H5.8Z', '#8f6fd8'); draw('M3,17H21V19.6H3Z', '#b49cf0'); draw('M12,20.4L13.6,20.7L12.4,22.6Z', '#ff8a2a', 0.5);
+  },
+  [PAGER](g, draw) {   // blue rabbit that listens
+    drawn(g, 'rabbit', 0, 0, PX, { bold: 1.35, col: '#a9c6e6' }); g.save(); g.lineWidth = 1.3; g.strokeStyle = '#d95f00'; g.stroke(new Path2D('M4.6,2.6C3.2,4.8 3.2,7.2 4.6,9.4M1.9,1.2C-0.2,4.4 -0.2,7.8 1.9,11')); g.restore();
+  },
+  [MONITOR](g, draw) {   // grey dog, asleep in a nightcap
+    drawn(g, 'dog', 0, 3, PX, { ...GREY, eyes: false }); draw('M8.6,13.2C9.4,14.4 10.8,14.4 11.6,13.3M13.8,14.2C14.6,15.4 16,15.4 16.8,14.3', '');
+    draw('M6.4,9.6C7,3.4 12.4,0.6 18,2.2C20.6,3 21.8,5 21.6,7.4C19.8,5.6 18.4,5.6 17.6,6L18.2,10Z', '#4f86ea'); draw('M5.8,8.4C10,6.8 14.6,6.8 18.6,8.8L18.2,11.6C14,9.8 10,9.8 6,11.2Z', '#fffaf0'); draw(ring(21.4, 8.4, 1.7), '#fffaf0');
+  },
+  [MODEM](g, draw) {   // black cat that calls
+    drawn(g, 'cat', 0, 0, PX, { bold: 1.35, col: '#6a5f9c', eyes: false }); draw(ring(9.7, 18.3, 2.3, 2.1), '#c9203f', 0.8); draw(ring(9.7, 19.3, 1.3, 0.8), '#ff9fb0', 0);
+    g.lineWidth = 1.2; g.strokeStyle = '#fffaf0'; g.stroke(new Path2D('M6.4,12.4C7.2,10.9 8.8,10.9 9.6,12.4M12.8,13.2C13.6,11.7 15.2,11.7 16,13.2'));
+  },
+  [STAMP](g, draw) {   // cream cat with a headscarf and soap bubbles
+    drawn(g, 'cat', 0, 0, PX, { bold: 1.35, col: '#f8e3b6' }); draw('M4.6,7.2C9,4.6 15,4.8 20.4,7.6L19.8,10.6C15,8 9.4,7.6 5,10Z', '#e8394a'); for (const [x, y] of [[7.6, 7.7], [11, 6.7], [14.6, 7.1], [17.8, 8.4]]) draw(ring(x, y, 0.7), '#fffaf0', 0);
+    draw(ring(20.2, 20.4, 2.6), '#c5f1ff', 0.7); draw(ring(19.4, 19.5, 0.7), '#ffffff', 0); draw(ring(3, 21, 1.9), '#c5f1ff', 0.7);
+  },
+  [RAM](g, draw) {   // brown dog with a helmet
+    drawn(g, 'dog', 0, 3.4, PX, { bold: 1.35, col: '#c98652', ear: '#74391a' });
+    draw('M6,10.2C6,1.6 18.6,1.4 18.8,10.8Z', '#ffd23f'); draw('M10.6,3.8C10.6,2 14.4,2 14.4,3.9L14.2,8.6H10.8Z', '#ffe88a', 0.7); draw('M4.4,9.6C9,8.2 15.6,8.4 20.4,10.2L20.2,12.2C15.4,10.6 9.4,10.4 4.6,11.6Z', '#f0b020');
+  },
+};
+const related = paint => fine(PX, (p, g) => paint(g, pen(g)));
 const FRIENDS = { [DISK]: 'dog', [JOY]: 'rabbit', [TAPE]: 'cat' };
-export const tiles = Object.fromEntries([...Object.entries(ART).map(([k, draw]) => [k, inked(PX, draw)]), ...Object.entries(FRIENDS).map(([k, id]) => [k, fine(PX, (p, g) => drawn(g, id, 0, 0, PX, { bold: 1.35 }))])]);
+export const tiles = Object.fromEntries([...Object.entries(ART).map(([k, draw]) => [k, inked(PX, draw)]), ...Object.entries(FRIENDS).map(([k, id]) => [k, fine(PX, (p, g) => drawn(g, id, 0, 0, PX, { bold: 1.35 }))]), ...Object.entries(KINDRED).map(([k, paint]) => [k, related(paint)])]);
 // Tiles that show a state: a dog that has woken up, and bowls with one to three portions.
-export const warm = inked(PX, p => { shaggy(p, 2); for (const [x, y] of [[4, 3], [20, 3], [12, 2]]) star(p, '#ffe04a', x, y); });
+export const warm = related((g, draw) => { drawn(g, 'dog', 0, 3, PX, GREY); for (const [x, y] of [[4, 4.4], [12, 3], [20, 4.4]]) draw(`M${x},${y - 3}L${x + 0.9},${y - 0.9}L${x + 3},${y}L${x + 0.9},${y + 0.9}L${x},${y + 3}L${x - 0.9},${y + 0.9}L${x - 3},${y}L${x - 0.9},${y - 0.9}Z`, '#ffe04a', 0.7); });
 export const charged = Array.from({ length: MAX_CHARGE + 1 }, (_, n) => inked(PX, (p, g) => { if (n) { oval(p, '#a8642e', 12, 11, 8, 2 + n * 2); for (let k = 0; k < n * 3; k++) p('#e0a050', 6 + k * 5 % 12, 10 - k % (n * 2), 2, 1); p('#e8394a', 3, 12, 18, 9); } g.drawImage(sheet(PX, q => { ART[LASER](q); if (n) q('#e8394a', 3, 12, 18, 2); }), 0, n ? 12 : 0, 24, 12, 0, n ? 12 : 0, 24, 12); if (!n) g.drawImage(tiles[LASER], 0, 0); for (let k = 0; k < n; k++) { p('#ffd23f', 4 + k * 6, 15, 4, 4); p('#fff0a8', 4 + k * 6, 15, 4, 1); } }));
 export const face = c => c.full ? warm : c.t === LASER ? charged[c.n || 0] : tiles[c.t];
 export const COLOUR = { [DISK]: '#ffb550', [CHIP]: '#d99a5a', [JOY]: '#ffd9e2', [TAPE]: '#b9b3ee', [FAN]: '#5fe0e0', [BAT]: '#ffd23f', [MOUSE]: '#f2c8a0', [MODEM]: '#a79ccc', [PRINTER]: '#b8a8ff', [MONITOR]: '#b9c6d8', [TEE]: '#ff8f8f', [PAGER]: '#c0d8ee', [STAMP]: '#ffe6bc', [LASER]: '#ff9b98', [RAM]: '#f0b070', [VIRUS]: '#c8d46a', [MAGNET]: '#ff8fc0', [TERM]: '#f2c078', [MAIL]: '#ffe04a', [CD]: '#8fc0ff', [OFF]: '#dc8cc8', lock: '#ffe0a8' };
@@ -204,10 +206,11 @@ export const ant = [0, 1].map(n => inked(13, p => { oval(p, '#a8321c', 3, 5, 2, 
 // A paw that points up at things.
 export const pointer = inked(PX, p => { p('#fff6ec', 7, 10, 10, 13); p('#e9d3b4', 15, 12, 2, 11); oval(p, '#fff6ec', 12, 8, 8, 6); for (const x of [6, 12, 18]) oval(p, '#fff6ec', x, 5, 3, 4); for (const x of [6, 12, 18]) oval(p, '#ff9fb6', x, 4.6, 1.4, 1.8); oval(p, '#ff9fb6', 12, 10, 4, 2.6); });
 export const heart = inked(PX, p => { both(p, '#ff4f6d', 4, 4, 7, 6); p('#ff4f6d', 3, 6, 18, 6); for (let k = 0; k < 8; k++) p('#ff4f6d', 4 + k, 12 + k, 16 - k * 2, 1); p('#ffc0cc', 5, 6, 4, 2); });
-// Buttons that are always there: album, map, menu.
+// Buttons that are always there: album, map, music, menu.
 export const icons = {
   slots: inked(PX, p => { p('#2f7fe0', 3, 3, 17, 18); p('#8fc0ff', 3, 3, 17, 1); p('#1d4f9c', 3, 3, 3, 18); p('#fffaf0', 8, 6, 9, 9); oval(p, '#ffb550', 12.5, 10.5, 3); p('#fffaf0', 9, 17, 7, 2); }),
   map: inked(PX, p => { p('#9be070', 2, 4, 7, 16); p('#6ec04a', 9, 3, 6, 18); p('#9be070', 15, 4, 7, 16); for (const [x, y] of [[4, 16], [7, 14], [10, 12], [13, 11], [16, 9]]) p('#fffaf0', x, y, 2, 2); p('#e8394a', 17, 5, 3, 3); }),
+  tune: inked(PX, p => { p('#8b3fc8', 9, 3, 11, 4); p('#8b3fc8', 9, 3, 3, 14); p('#8b3fc8', 17, 3, 3, 12); oval(p, '#8b3fc8', 8, 18, 4, 3); oval(p, '#8b3fc8', 16, 16, 4, 3); p('#d3a8f5', 9, 3, 11, 1); }),
   menu: inked(PX, p => { for (const [y, c] of [[4, '#e8394a'], [10, '#ffb200'], [16, '#2f7fe0']]) p(c, 3, y, 18, 4); }),
 };
 

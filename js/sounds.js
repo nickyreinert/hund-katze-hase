@@ -43,13 +43,13 @@ export const SOUNDS = {
 };
 // Music: worlds are numbers from 1 to 10. Pieces overlap a little at the end, so every file loops without a gap.
 export const MUSIC = {
-  'musik-start': { len: 60, vol: 0.5, where: 'start' },
-  'musik-wiese': { len: 90, vol: 0.45, worlds: [1, 2, 5] },
-  'musik-boss': { len: 60, vol: 0.5, where: 'boss' },
-  'musik-fest': { len: 90, vol: 0.45, worlds: [3, 9, 10] },
-  'musik-traum': { len: 90, vol: 0.45, worlds: [4, 6] },
-  'musik-hof': { len: 90, vol: 0.45, worlds: [7, 8] },
-  'musik-ende': { len: 45, vol: 0.5, where: 'end' },
+  'musik-start': { len: 60, vol: 0.5, where: 'start', title: 'Teddy Bear Waltz' },
+  'musik-wiese': { len: 90, vol: 0.45, worlds: [1, 2, 5], title: 'Carefree' },
+  'musik-boss': { len: 60, vol: 0.5, where: 'boss', title: 'Sneaky Adventure' },
+  'musik-fest': { len: 90, vol: 0.45, worlds: [3, 9, 10], title: 'Del Rio Bravo' },
+  'musik-traum': { len: 90, vol: 0.45, worlds: [4, 6], title: 'Melodie Victoria' },
+  'musik-hof': { len: 90, vol: 0.45, worlds: [7, 8], title: 'Cattails' },
+  'musik-ende': { len: 45, vol: 0.5, where: 'end', title: 'Glitter Blast' },
 };
 // The variant to play now: one from the half that was not heard for the longest time, so nothing comes twice in a row. The list keeps the order in which they were heard.
 export function vary(list) {
