@@ -423,7 +423,7 @@ function ending() {
 // The licence of the music asks for titles, author, licence and a note about changes.
 const TUNES = ['Carefree', 'Teddy Bear Waltz', 'Sneaky Adventure', 'Del Rio Bravo', 'Melodie Victoria', 'Cattails', 'Glitter Blast'];
 const tunes = () => screen(`<h2>Musik</h2><p>${TUNES.map(t => `„${t}“`).join('<br>')}</p><p>Kevin MacLeod (incompetech.com)</p><p class="credits">Lizenz: Creative Commons, Namensnennung 4.0<br>creativecommons.org/licenses/by/4.0<br>Die Stücke sind leicht bearbeitet.</p><div class="bar"><button class="go" data-do="back">Zurück</button></div>`, { back: settings });
-const VERSION = '1.9';   // goes up with every change that is pushed, see CLAUDE.md
+const VERSION = '1.10';   // goes up with every change that is pushed, see CLAUDE.md
 const TAPS = 9;     // on the version number open the test mode, which has its own saves
 const NEVER = 35;   // seconds without a move until the hint comes: the right end of the slider turns it off
 function settings() {
@@ -911,6 +911,22 @@ if (GOD) {
   };
   god = createGod($('god'), game);
 }
+
+// ---------- Back gesture ----------
+// It presses the way out of whatever is on top. The start screen has none, so from there a second one leaves the game.
+// Browsers only count an entry in the history after a tap, so every tap makes sure that there is one.
+const HERE = location.hash, OUT = ['god=close', 'do=back', 'do=stop', 'do=menu', 'do=no', 'do=stay', 'do=done', 'do=skip', 'do=leave'];
+const holdBack = () => { if (!window.history.state?.back) window.history.pushState({ back: true }, ''); };
+addEventListener('click', e => { if (e.isTrusted) holdBack(); }, true);
+addEventListener('popstate', () => {
+  if (location.hash !== HERE) return;   // another mode, the page loads again
+  const top = [$('god'), $('nap'), $('duo'), $('over')].find(el => el && !el.hidden);
+  if (top === $('over') && top.querySelector('.logo')) return;
+  const asks = top === $('duo') && top.querySelector('.out:not([hidden])');
+  const way = !top ? $('menu') : asks || OUT.map(q => top.querySelector(`[data-${q}]:enabled:not([hidden])`)).find(Boolean);
+  way?.click();
+  if (location.hash === HERE) holdBack();
+});
 
 // ---------- Start ----------
 {
