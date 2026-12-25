@@ -210,6 +210,7 @@ function invite(s, mode) {
   });
 }
 function enter(mapped) {   // show the current level, new or loaded
+  stay('go');
   if (lesson() === 'tumble' && !S().moves) {   // the first piece fits somewhere, or it is three of a kind
     for (let n = 0; n < 8 && (!E.bestDrop(S()).gone || n < 4 && E.width(S().stack.piece) < 3); n++) slot().run = E.turnPiece(S());
     if (!E.bestDrop(S()).gone) { const { stack } = S(); slot().run = { ...S(), stack: { ...stack, piece: { ...stack.piece, t: stack.piece.t.map(() => stack.piece.t[0]) } } }; }
@@ -308,6 +309,10 @@ function outOfBackups() {
 }
 
 // ---------- Daily level ----------
+// Which button of the start screen led here, so that a reload comes back to it. The browser forgets it with the tab.
+const PLACE = `pfotentrubel.place${location.hash}`, PLACES = ['go', 'map', 'shop', 'pair', 'learn', 'help', 'awards', 'settings', 'code'];
+const stay = id => { try { sessionStorage.setItem(PLACE, id); } catch { /* a reload opens the start screen */ } };
+const cameFrom = (() => { try { return sessionStorage.getItem(PLACE); } catch { return ''; } })();   // before the start screen clears it
 const goTo = hash => { location.hash = hash; };
 function dailyTitle() {
   screen(`<img class="big" src="${url(team())}" alt=""><h2>Level des Tages</h2><p>Heute spielen alle das gleiche Level. Du hast einen Versuch.</p>
@@ -423,7 +428,7 @@ function ending() {
 // The licence of the music asks for titles, author, licence and a note about changes.
 const TUNES = ['Carefree', 'Teddy Bear Waltz', 'Sneaky Adventure', 'Del Rio Bravo', 'Melodie Victoria', 'Cattails', 'Glitter Blast'];
 const tunes = () => screen(`<h2>Musik</h2><p>${TUNES.map(t => `„${t}“`).join('<br>')}</p><p>Kevin MacLeod (incompetech.com)</p><p class="credits">Lizenz: Creative Commons, Namensnennung 4.0<br>creativecommons.org/licenses/by/4.0<br>Die Stücke sind leicht bearbeitet.</p><div class="bar"><button class="go" data-do="back">Zurück</button></div>`, { back: settings });
-const VERSION = '1.10';   // goes up with every change that is pushed, see CLAUDE.md
+const VERSION = '1.11';   // goes up with every change that is pushed, see CLAUDE.md
 const TAPS = 9;     // on the version number open the test mode, which has its own saves
 const NEVER = 35;   // seconds without a move until the hint comes: the right end of the slider turns it off
 function settings() {
@@ -453,6 +458,7 @@ function settings() {
 // Levels a new game may start from: 1 and the level after every save point reached so far.
 const starts = () => Array.from({ length: Math.floor((save.best.level - 1) / SAVE_POINT) + 1 }, (_, i) => i * SAVE_POINT + 1);
 function title() {
+  stay('');
   if (DAILY) return save.game.result ? dailyResult() : dailyTitle();
   if (BOOK) return bookTitle();
   if (save.game.replay) return replayMenu();
@@ -917,7 +923,11 @@ if (GOD) {
 // Browsers only count an entry in the history after a tap, so every tap makes sure that there is one.
 const HERE = location.hash, OUT = ['god=close', 'do=back', 'do=stop', 'do=menu', 'do=no', 'do=stay', 'do=done', 'do=skip', 'do=leave'];
 const holdBack = () => { if (!window.history.state?.back) window.history.pushState({ back: true }, ''); };
-addEventListener('click', e => { if (e.isTrusted) holdBack(); }, true);
+addEventListener('click', e => {
+  if (e.isTrusted) holdBack();
+  const id = e.target.closest?.('#over:has(.logo) button')?.dataset.do;
+  if (PLACES.includes(id)) stay(id);
+}, true);
 addEventListener('popstate', () => {
   if (location.hash !== HERE) return;   // another mode, the page loads again
   const top = [$('god'), $('nap'), $('duo'), $('over')].find(el => el && !el.hidden);
@@ -942,7 +952,7 @@ function pair() {
     <div class="cards pair"><button data-do="play" data-id="together">${pic(bossArt(1))}<b>Zusammen</b><span>Macht den Frechdachs froh! Er hat drei Wünsche.</span></button><button data-do="play" data-id="against">${pic(tiles[E.DISK])}<b>Gegeneinander</b><span>Jeder sammelt ein Tier. Wer ist zuerst fertig?</span></button></div>
     <div class="bar"><button data-do="back">Zurück</button></div>`, { back: title, play: mode => duo.start(mode, pair) });
 }
-const nap = createNap({ audio, busy: () => busy, between: () => !duo.open && !guide.open && (!$('over').hidden || !!S() && !S().moves), yawn: () => { if (!locked()) view.yawn(); }, purse: {
+const nap = createNap({ audio, home: title, busy: () => busy, between: () => !duo.open && !guide.open && (!$('over').hidden || !!S() && !S().moves), yawn: () => { if (!locked()) view.yawn(); }, purse: {
   art: { runner: headArt, charge: tiles[E.BAT], fix: heart },
   count: () => derive(save.game.log).stars,
   refused: (id, full) => refused(id, derive(save.game.log), full),
@@ -961,3 +971,4 @@ const nap = createNap({ audio, busy: () => busy, between: () => !duo.open && !gu
   store(save); view.show(s); view.announce('Ein Flitzer!'); audio.play('made');
   return true;
 } });
+if (PLACES.includes(cameFrom)) $('over').querySelector(`[data-do=${cameFrom}]`)?.click();   // last, because the screens need everything above
