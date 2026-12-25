@@ -21,7 +21,7 @@ Bestellliste zum Abarbeiten. Jede Zeile ist eine Datei. Alles funktioniert auch,
 
 **Lautstärke:** 1 ist laut, 0,3 ist leise. Das regelt das Spiel selbst (`js/sounds.js`). Die Dateien dürfen alle gleich laut sein.
 
-**Echt sind schon** (von elevenlabs.io): `bellen-1` bis `-3`, `bello-1`, `bello-2`, `flitz`, `miau-1` bis `-4`, `huepfer-1`, `holz-1` bis `-3`, `fressen-1` bis `-3`. `bello-3` und `huepfer-2` fehlen mit Absicht, bis es echte gibt. Vorsicht: `tools/klang.js` würde sie wieder berechnen.
+**Echt sind schon** (von elevenlabs.io): alle Effekte außer `treffer-1` bis `-3`, `pause`, `schlaflied`, `napf`, `klette` und `fegen`, die sind noch berechnet. `landen-2` fehlt mit Absicht, bis es eine echte Fassung gibt. Vorsicht: `tools/klang.js` würde sie wieder berechnen.
 
 ## Paket 1: Damit klingt das Spiel schon gut
 
