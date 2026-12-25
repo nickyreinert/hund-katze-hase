@@ -40,8 +40,8 @@ export const spend = (n, now, dt) => ({ ...n, ...(n.seen && now >= wakesAt(n.see
 export const lieDown = (n, now) => ({ ...n, played: 0, seen: now, from: now });
 export const given = n => ({ ...n, gift: Math.min(GIFTS, Number(n.gift) + 1) });   // a runner more. Older records say true or false
 
-// busy: tiles are moving, between: nothing would be interrupted now, yawn: one animal on the board yawns, gift: puts a runner on the board, false when there is no board for it now. purse: the learning stars, { count(), earn(n), refused(id, full), buy(id), art }.
-export function createNap({ audio, busy, between, yawn, gift, purse }) {
+// home: opens the start screen, busy: tiles are moving, between: nothing would be interrupted now, yawn: one animal on the board yawns, gift: puts a runner on the board, false when there is no board for it now. purse: the learning stars, { count(), earn(n), refused(id, full), buy(id), art }.
+export function createNap({ audio, busy, between, yawn, gift, purse, home }) {
   let memory = FRESH, last = Date.now(), touched = last, yawned = 0, shift = 0;   // memory: stands in when the browser does not store anything. shift: the test mode moves the clock
   const clock = () => Date.now() + shift;
   const read = () => { try { return { ...FRESH, ...JSON.parse(localStorage.getItem(KEY)) }; } catch { return memory; } };
@@ -96,7 +96,7 @@ export function createNap({ audio, busy, between, yawn, gift, purse }) {
   function games() {   // the time to play stands still in here, like on every screen of this box
     const list = Object.entries(GAMES).filter(([id]) => id !== 'turn' || canWalk());
     show('ask', `<h2>Lernspiele</h2><p>Du hast <b>${counted(purse.count())}</b>.</p><div class="games"><button data-do="shop">Sterne eintauschen</button>${list.map(([id, name]) => `<button data-do="play" data-id="${id}">${name}</button>`).join('')}${canWalk() ? '<button data-do="walk">Gassi gehen</button>' : ''}${read().camera && canHunt() ? '<button data-do="hunt">Farben suchen</button>' : ''}<button class="go" data-do="play" data-id="">Gemischt</button></div><button class="stop" data-do="back">Zurück</button>`,
-      { back: close, shop, walk: () => stroll(games, true), hunt: () => search(games, true), play: id => study(games, () => thanks(`Alles geschafft! Du hast jetzt ${counted(purse.count())}.`, games), id ? Array(AMOUNT).fill(id) : undefined, () => purse.earn(1)) });   // each task counts at once, so stopping loses nothing
+      { back: () => { close(); home(); }, shop, walk: () => stroll(games, true), hunt: () => search(games, true), play: id => study(games, () => thanks(`Alles geschafft! Du hast jetzt ${counted(purse.count())}.`, games), id ? Array(AMOUNT).fill(id) : undefined, () => purse.earn(1)) });   // each task counts at once, so stopping loses nothing
   }
   function shop() {
     const has = purse.count(), full = Number(read().gift) >= GIFTS;

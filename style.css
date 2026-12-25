@@ -163,6 +163,8 @@ nav .atto { width: 32px; height: 32px; }
 /* Everything that is not play: one full screen, texts centred, the main action at the bottom right. */
 #over { --focus: #1d4f9c; position: fixed; inset: 0; z-index: 4; padding: 16px max(12px, 50vw - 220px) 0; overflow-y: auto; display: flex; flex-direction: column; align-items: center; gap: 12px; background: var(--dark); color: var(--glow); text-align: center; }
 #over > * { flex: none; max-width: 100%; }
+#over.boot { justify-content: center; }   /* until the scripts are there */
+#over.boot > .logo { margin: 0; }
 #over > :first-child { margin-top: auto; }
 #over > :last-child:not(.bar, .arrive) { margin-bottom: 16px; }
 .row { display: flex; gap: var(--gap); flex-wrap: wrap; justify-content: center; }
