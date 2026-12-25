@@ -1,5 +1,5 @@
 // Bello, the helper: a small dog with a red scarf. In the code he is called atto, like the helper on main. Explains each feature in the level where it unlocks.
-import { DISK, JOY, TAPE, CHIP, NEW, MOUSE, MONITOR, MODEM, RAM, PRINTER, LASER, PAGER, TEE, STAMP, PRINTS, FROM, FAN, BAT, VIRUS, MAGNET, TERM, MAIL, CD, LINK_COOL, LINK_HEAT, COPY, MAIL_COOL, TRIAL, POPUP, CHANNEL, BUNDLE_COOL, PIPE, PIPE_COOL, FINALE, blocked, phase, TOOLS, STAGGER, SLOW, FLIP, cableCells, moves, canUse, undo, solveMove, move, plain } from './engine.js';
+import { DISK, JOY, TAPE, CHIP, NEW, MOUSE, MONITOR, MODEM, RAM, PRINTER, LASER, PAGER, TEE, STAMP, PRINTS, FROM, FAN, BAT, VIRUS, MAGNET, TERM, MAIL, CD, LINK_COOL, LINK_HEAT, COPY, MAIL_COOL, TRIAL, POPUP, CHANNEL, BUNDLE_COOL, PIPE, PIPE_COOL, FINALE, blocked, phase, TOOLS, STAGGER, SLOW, FLIP, cableCells, moves, canUse, undo, solveMove, move, plain, ROBOT } from './engine.js';
 import { strong } from './workshop.js';
 import { REWIND_FROM } from './rewind.js';
 import { source, isBonus, bonusKind, GROWN, SECTOR } from './levels.js';
@@ -30,6 +30,9 @@ export const alarm = S => S.heatStep && S.heat >= FULL_SOON && pillows(S) ? [
   { text: 'Achtung! Der Trubel ist bald voll.', point: 'heat' },
   { text: 'Mach hier eine Reihe aus Kissen! Dann werden alle ruhig.', art: Array(3).fill(tiles[FAN]), look: pillows, hush: true },
 ] : [];
+
+// The helper that gets the player out of trouble now, or nothing. Never the feather: it does not calm anybody and eats the bones for the lullaby.
+export const rescue = S => S.level >= FROM.tools && S.heatStep && S.heat >= FULL_SOON ? [[TOOLS.find(t => t.id === 'spray'), 'Es wird eng! Nimm das Schlaflied.'], [ROBOT, 'Es wird eng! Flitz hilft dir.']].find(([t]) => canUse(S, t)) : undefined;
 
 // One step: text, plus what to point at (point = page element, look = board tiles).
 // art: large pictures above the text. text, look and art can depend on the level.

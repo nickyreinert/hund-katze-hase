@@ -12,7 +12,7 @@ import { make, notes, isMaster, CHAPTER, TWISTS } from './book.js';
 import { createView, buzz, canBuzz } from './view.js';
 import { MINI_NAME } from './minis.js';
 import { createMini, facts, buttons } from './minigame.js';
-import { createGuide, pillows, alarm, sticker, FULL_SOON, TILE, HELPER, strangers, meet, tour, WORKSHOP, STICKERS, page, partTour, advice, upcoming } from './guide.js';
+import { createGuide, pillows, alarm, sticker, FULL_SOON, TILE, HELPER, strangers, rescue, meet, tour, WORKSHOP, STICKERS, page, partTour, advice, upcoming } from './guide.js';
 import { AWARDS } from './awards.js';
 import { nodeAt, stepAt, reward, spoils, deals, trading, single, refused, WARES, CHARGE, KINDS, MAP_FROM, FORK_FROM } from './map.js';
 import { begin, before, startReplay, canReplay, resultKey, record, clean, resultText } from './replay.js';
@@ -100,6 +100,7 @@ function hud(s, chain = 0) {
   else if (s.stack) $('tools').innerHTML = `<button data-tool="turn"><b>Drehen</b>${piece(s.stack.piece)}</button><div><b>Dann</b>${piece(s.stack.next)}</div><div>Noch ${s.stack.left}</div>`;
   else $('tools').innerHTML = toolsOf(s).map((t, k, list) => `<button data-tool="${t.id}" aria-pressed="${tool === t}" title="${toolText(s, t)}" ${usable(s, t) ? '' : 'disabled'} aria-label="${t.name}, ${priced(t) ? `kostet ${E.toolCost(s, t)} Knochen` : stateOf(s, t)}">${pic(toolArt[t.id])}<span>${priced(t) ? pic(tiles[E.BAT]) + E.toolCost(s, t) : stateOf(s, t)}</span><b>${list.length > 3 && t.short || t.name}</b></button>`).join('');
   $('tools').className = ['', 'five', 'six'][Math.max(0, $('tools').children.length - 4)];
+  if (!busy) point();   // while tiles are moving it waits for rest()
   $('held').innerHTML = held(s).map(([t, n, text]) => `<span title="${text}">${pic(tiles[t])}<b>${n}</b></span>`).join('');
 }
 const slots = () => { $('slots').hidden = progress().level <= E.FROM.cards; };
@@ -116,7 +117,7 @@ const cardText = (id, n) => {
 };
 // kind: messages that come again and again can be turned off, each kind for itself. The hint is turned off with its slider.
 const say = (text, kind = '') => { $('msg').textContent = text; $('hush').hidden = !kind; $('hush').dataset.kind = kind; $('hush').firstChild.checked = false; };
-function hush(kind) { if (kind === 'hint') opts.hint = NEVER; else opts.hush.push(kind); store(save); rest(); }
+function hush(kind) { if (kind === 'hint') opts.hint = NEVER; else if (kind === 'rescue') opts.rescue = false; else opts.hush.push(kind); store(save); rest(); }
 $('hush').addEventListener('change', () => { hush($('hush').dataset.kind); say('Gut! Du kannst es in den Einstellungen wieder anmachen.'); $('board').focus({ preventScroll: true }); });
 const note = text => `<div class="note"><i class="atto"></i><p>${text}</p></div>`;
 const puzzleTip = s => E.won(s) ? 'Geschafft!' : s.puzzle.left === 0 ? 'Keine Züge mehr. Tippe auf Zurück.' : solve(s.grid, s.puzzle.left, s.dir) ? s.puzzle.prev ? 'Gut! Es geht noch.' : `Räume alles weg. Du hast ${s.puzzle.left} ${s.puzzle.left === 1 ? 'Zug' : 'Züge'}.${['left', 'right'].includes(s.dir) ? ` Alle rutschen nach ${s.dir === 'left' ? 'links' : 'rechts'}.` : ''}` : 'So geht es nicht weiter. Tippe auf Zurück.';
@@ -429,7 +430,7 @@ function ending() {
 // The licence of the music asks for titles, author, licence and a note about changes.
 const TUNES = Object.values(MUSIC).map(m => m.title);
 const tunes = () => screen(`<h2>Musik</h2><p>${TUNES.map(t => `„${t}“`).join('<br>')}</p><p>Kevin MacLeod (incompetech.com)</p><p class="credits">Lizenz: Creative Commons, Namensnennung 4.0<br>creativecommons.org/licenses/by/4.0<br>Die Stücke sind leicht bearbeitet.</p><div class="bar"><button class="go" data-do="back">Zurück</button></div>`, { back: settings });
-const VERSION = '1.12';   // goes up with every change that is pushed, see CLAUDE.md
+const VERSION = '1.13';   // goes up with every change that is pushed, see CLAUDE.md
 const TAPS = 9;     // on the version number open the test mode, which has its own saves
 const NEVER = 35;   // seconds without a move until the hint comes: the right end of the slider turns it off
 function settings() {
@@ -438,8 +439,8 @@ function settings() {
   const pace = () => opts.tempo < 90 ? 'langsam' : opts.tempo > 110 ? 'schnell' : 'normal';
   const after = () => opts.hint < NEVER ? `${opts.hint} s` : 'nie';
   let taps = 0;
-  const ids = ['music', 'sfx', 'cheers', ...(canBuzz ? ['vibrate'] : [])];
-  screen(`<h2>Einstellungen</h2><div class="options">${row('music', 'Musik')}${row('sfx', 'Geräusche')}<label for="tempo">Tempo</label><input id="tempo" type="range" min="50" max="150" step="10" value="${opts.tempo}" aria-label="Tempo der Bewegungen"><output for="tempo">${pace()}</output><label for="hint">Tipp kommt</label><input id="hint" type="range" min="5" max="${NEVER}" step="5" value="${opts.hint}" aria-label="Wartezeit, bis ein Tipp kommt"><output for="hint">${after()}</output>${opts.hush.length ? '<button id="unhush" data-do="unhush">Alle Hinweise wieder zeigen</button>' : ''}${row('cheers', 'Sprüche', 'Lob und Punkte fliegen')}${canBuzz ? row('vibrate', 'Brummen', 'Das Gerät brummt mit') : ''}</div><button data-do="nap">Für Eltern: Spielzeit</button><div class="bar"><button class="go" data-do="back">Zurück</button></div><p class="credits"><button class="plain" data-do="version">Version ${VERSION}</button>· Artwork: Anne · <button data-do="tunes">Musik</button></p>`, {
+  const ids = ['music', 'sfx', 'rescue', 'cheers', ...(canBuzz ? ['vibrate'] : [])];
+  screen(`<h2>Einstellungen</h2><div class="options">${row('music', 'Musik')}${row('sfx', 'Geräusche')}<label for="tempo">Tempo</label><input id="tempo" type="range" min="50" max="150" step="10" value="${opts.tempo}" aria-label="Tempo der Bewegungen"><output for="tempo">${pace()}</output><label for="hint">Tipp kommt</label><input id="hint" type="range" min="5" max="${NEVER}" step="5" value="${opts.hint}" aria-label="Wartezeit, bis ein Tipp kommt"><output for="hint">${after()}</output>${opts.hush.length ? '<button id="unhush" data-do="unhush">Alle Hinweise wieder zeigen</button>' : ''}${row('rescue', 'Rettung', 'Zeigt, was jetzt hilft')}${row('cheers', 'Sprüche', 'Lob und Punkte fliegen')}${canBuzz ? row('vibrate', 'Brummen', 'Das Gerät brummt mit') : ''}</div><button data-do="nap">Für Eltern: Spielzeit</button><div class="bar"><button class="go" data-do="back">Zurück</button></div><p class="credits"><button class="plain" data-do="version">Version ${VERSION}</button>· Artwork: Anne · <button data-do="tunes">Musik</button></p>`, {
     back: title, nap: nap.parents, tunes, version: () => { if (++taps === TAPS) goTo('god'); }, unhush: () => { opts.hush = []; store(save); settings(); },
     flip: id => { opts[id] = !opts[id]; audio.apply(); store(save); show(id); if (id === 'vibrate') buzz(opts, 30); },
   });
@@ -707,8 +708,15 @@ function warn() {
   thanked.add('alarm');   // once per level
   guide.show(S(), steps, (spots, never) => { if (never) hush('alarm'); rest(); view.ui.hint = spots; $('board').focus({ preventScroll: true }); });
 }
+function point() {   // a helper that gets out of trouble stands out until the next move
+  const [tool, text] = opts.rescue && S() && !E.bonus(S()) && rescue(S()) || [];
+  for (const b of $('tools').children) b.classList.toggle('rescue', b.dataset.tool === tool?.id);
+  return text;
+}
 function rest() {   // hint at a move after some idle seconds, the assistant marks a strong one right away
   clearTimeout(idle); teach();
+  const text = point();
+  if (text && !thanked.has('rescue')) { thanked.add('rescue'); say(text, 'rescue'); }   // in words only once per level
   if (S() && !E.bonus(S()) && E.owns(S(), 'ai')) view.ui.best = strong(S()).m;
   if (opts.hint < NEVER) idle = setTimeout(() => {
     if (locked() || S().mini || S().puzzle || lesson()) return;

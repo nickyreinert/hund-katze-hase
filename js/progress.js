@@ -78,7 +78,7 @@ export function load() {
   save.awards ||= [];
   if (!save.game.replay?.run) delete save.game.replay;   // a replay that was over when the page closed
   if (KEY !== MAIN) save.opts = read(MAIN)?.opts || save.opts;   // sound settings follow the main game
-  save.opts = { musicVol: 70, sfxVol: 70, vibrate: true, cheers: false, tempo: 100, hint: 10, hush: [], ...save.opts };
+  save.opts = { musicVol: 70, sfxVol: 70, vibrate: true, cheers: false, tempo: 100, hint: 10, rescue: true, hush: [], ...save.opts };
   if (Array.isArray(save.game.run?.stack?.piece)) save.game.run = null;   // bonus game from before bent modules existed
   return save;
 }

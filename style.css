@@ -153,6 +153,9 @@ button.go { background: var(--go); color: #fff; border-color: #0f5423; font-weig
 #tools:is(.five, .six) span img { width: 12px; height: 12px; }
 #tools.six { gap: 4px; }
 #tools.six > * { font-size: 15px; letter-spacing: -.3px; }
+#tools .rescue { border-color: #c77700; background: #ffe08a; animation: rescue 1.4s ease-in-out 3; }
+@keyframes rescue { 50% { transform: scale(1.08); } }
+@media (prefers-reduced-motion: reduce) { #tools .rescue { animation: none; } }
 #tools .piece { display: inline-grid; grid-auto-rows: 18px; grid-auto-columns: 18px; gap: 0; }
 #tools .piece img { width: 18px; height: 18px; }
 nav button { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: var(--bar); padding: 2px; background: none; border-color: transparent; }
