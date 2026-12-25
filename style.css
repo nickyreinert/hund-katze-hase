@@ -157,6 +157,15 @@ button.go { background: var(--go); color: #fff; border-color: #0f5423; font-weig
 #tools .piece img { width: 18px; height: 18px; }
 nav button { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: var(--bar); padding: 2px; background: none; border-color: transparent; }
 nav button:active { background: #ffe08a; }
+nav { position: relative; grid-template-columns: repeat(3, 1fr) 40px 1fr; }
+nav:has(#map[hidden]) { grid-template-columns: repeat(2, 1fr) 40px 1fr; }
+/* The small box of the music button, above it. */
+#player { position: absolute; z-index: 3; right: 0; bottom: calc(100% + 6px); width: min(300px, 100%); padding: 12px; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 12px; background: #ffffff; border: 3px solid var(--ink); border-radius: 16px; box-shadow: 0 6px 0 #0002; }
+#player[hidden] { display: none; }
+#player b { font-size: var(--text); }
+#player button { display: block; min-height: 44px; padding: 4px 14px; background: #ffffff; border-color: #e0a95c; }
+#player button[aria-pressed=true] { background: var(--go); color: #fff; border-color: #0f5423; }
+#player :is(input, .next) { grid-column: 1 / -1; }
 nav img { width: 24px; height: 24px; }
 nav .atto { width: 32px; height: 32px; }
 
@@ -419,11 +428,14 @@ dd { margin: 0; text-align: right; color: var(--accent); }
 @media (max-width: 399px) {
   :root { --small: 16px; }
   #tools:has(> :nth-child(4)) > * { font-size: 14px; padding: 0; letter-spacing: -.3px; border-width: 2px; }
-  nav button { font-size: 16px; padding: 0; gap: 4px; }
   .map .bar button { font-size: 17px; }
   #tools.six { gap: 2px; }
   #tools.six > * { font-size: 14px; gap: 0; }
   #tools.six img { width: 18px; height: 18px; }
+}
+@media (max-width: 439px), (min-aspect-ratio: 1/1) {   /* five buttons in a narrow row: picture above the name */
+  nav > button { flex-direction: column; font-size: 16px; line-height: 1; padding: 0; gap: 1px; }
+  nav .atto { width: 26px; height: 26px; margin-top: -2px; }
 }
 /* Tall screens: the free space goes into bigger things to tap. */
 @media (min-height: 860px) {
@@ -442,7 +454,6 @@ dd { margin: 0; text-align: right; color: var(--accent); }
   body:has(#over[hidden]) #earned { inset: auto 24px 4px auto; }   /* the free corner, not the board */
 }
 @media (min-aspect-ratio: 1/1) and (min-height: 600px) {
-  nav button { font-size: 17px; gap: 4px; }
   #case { --gap: 16px; }
   #face { width: 52px; height: 52px; }
   header { height: auto; flex-wrap: wrap; }

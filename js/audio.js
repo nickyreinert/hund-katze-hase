@@ -9,7 +9,7 @@ const SCALE = [0, 2, 4, 7, 9];   // pentatonic: the generated tones always fit t
 const OF = Object.fromEntries(Object.entries(SOUNDS).flatMap(([id, s]) => s.on.map(name => [name, id])));
 
 export function createAudio(opts) {
-  let ctx, music, duck, sfx, noise, piece = 'musik-start', level = piece, playing = null, loop;
+  let ctx, music, duck, sfx, noise, piece = 'musik-start', level = piece, chosen, playing = null, loop;   // chosen: by the player, instead of the piece of the level
   const effects = {}, names = {};   // id -> decoded variants, id -> file of a piece
   const last = {}, voices = new Set();
 
@@ -49,7 +49,7 @@ export function createAudio(opts) {
     if (playing) { playing.gain.gain.setTargetAtTime(0, ctx.currentTime, 0.3); for (const n of playing.nodes) n.stop(ctx.currentTime + 1.5); }
     playing = null;
   }
-  async function scene(name = level) {   // start: title and map. Without a name: the piece of the level on the screen
+  async function scene(name = chosen || level) {   // start: title and map. Without a name: the piece of the level on the screen
     piece = MUSIC[name] ? name : 'musik-start';
     if (!ctx || !opts.music || !names[piece] || playing?.id === piece) return;
     hush();
@@ -136,6 +136,8 @@ export function createAudio(opts) {
   document.addEventListener('visibilitychange', () => { if (ctx) document.hidden ? ctx.suspend() : ctx.resume(); });
   return {
     start, apply, play, scene,
+    get title() { return MUSIC[piece].title; },
+    next() { const all = Object.keys(MUSIC); chosen = all[(all.indexOf(piece) + 1) % all.length]; scene(); },
     compose(boss, n) { level = pieceFor(n, boss); scene(); },   // the piece that belongs to a level
   };
 }

@@ -1,6 +1,7 @@
 // The three friends, drawn by hand (SVG from the author). The lines are kept as they were drawn, only colours lie below them.
 // parts: line or fill as an SVG path, w: width of the line, at: its place, inner: colour inside. body: areas filled first. box: x, y, width, height of what a tile shows; whiskers may reach over it.
 const INK = '#3a2418', HOME = [1, 0, 0, 1, 0, 0];
+const EYE = 'M251.26299999999998,317.073a';   // the only round shape in the drawings
 const DRAWN = {
   dog: {   // ears in a second colour, cut out of the head
     col: '#f9ae4e', box: [444, 484, 300, 182], body: ['M530.095,542.934C513.949,551.748 515.192,656.83 592.23,660.394C656.887,660.12 677.02,617.644 678.53,557.514C693.07,564.483 709.802,584.369 728.495,615.808C733.26,613.005 739.776,601.195 738.321,586.373C734.499,547.433 716.449,523.556 669.23,521.143C630.701,493.735 592.044,490.054 553.255,510.664C547.871,509.822 542.751,509.157 537.882,508.672C482.316,503.131 459.57,520.946 452.871,565.585C452.131,570.52 452.606,580.722 453.816,587.431C486.116,556.795 511.76,541.461 530.095,542.934Z'],
@@ -55,10 +56,10 @@ const DRAWN = {
     ],
   },
 };
-// Draws one of them into a square of size s at x, y. bold: lines a little thicker, for small tiles. whole: with all of the whiskers.
+// Draws one of them into a square of size s at x, y. bold: lines a little thicker, for small tiles. whole: with all of the whiskers. col, ear: other colours, eyes: false leaves them out.
 const WHOLE = { dog: [440, 480, 308, 190], cat: [128, 208, 318, 230], rabbit: [908, 200, 260, 280] };
-export function drawn(g, id, x, y, s, { bold = 1, whole = false } = {}) {
-  const { col, box, body, home = HOME, ears, ear, parts } = DRAWN[id], [bx, by, w, h] = whole ? WHOLE[id] : box, k = s * 0.98 / Math.max(w, h);
+export function drawn(g, id, x, y, s, { bold = 1, whole = false, col = DRAWN[id].col, ear = DRAWN[id].ear, eyes = true } = {}) {
+  const { box, body, home = HOME, ears, parts } = DRAWN[id], [bx, by, w, h] = whole ? WHOLE[id] : box, k = s * 0.98 / Math.max(w, h);
   const on = (at, path, fill, line) => {
     g.save(); g.transform(...at);
     const p = new Path2D(path);
@@ -72,6 +73,6 @@ export function drawn(g, id, x, y, s, { bold = 1, whole = false } = {}) {
   g.lineCap = g.lineJoin = 'round';
   for (const path of body) on(home, path, col);
   if (ears) { g.save(); g.clip(new Path2D(body[0])); on(HOME, ears, ear); g.restore(); }
-  for (const { line, fill, w: width, at = HOME, inner } of parts) on(at, line || fill, inner || (fill && INK), line ? width * bold : inner ? 0 : width);
+  for (const { line, fill, w: width, at = HOME, inner } of parts) if (eyes || !fill?.startsWith(EYE)) on(at, line || fill, inner || (fill && INK), line ? width * bold : inner ? 0 : width);
   g.restore();
 }

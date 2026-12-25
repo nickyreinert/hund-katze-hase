@@ -36,8 +36,11 @@ export function createView(canvas, audio, opts, covered, own) {
   ro.observe(canvas);
   // While the AI runs: prog = { n: step, pace, damage, cool, shots, skipped }. Its steps are squeezed into a fixed time, and one sum is shown at the end instead of a number for each match.
   let prog = null, veil = 0, scan = -1, tape = 0;   // veil: how dark the board is, scan: height of the line that looks at it, tape: arrows while going back
-  const speed = () => 100 / (opts.tempo ?? 100) * (prog?.pace ?? 1);
-  const wait = ms => new Promise(r => setTimeout(r, ms * speed()));
+  let rush = false;   // somebody wants to go on: the rest of the animation runs in no time
+  const waits = new Set();
+  const speed = () => rush ? 0.02 : 100 / (opts.tempo ?? 100) * (prog?.pace ?? 1);
+  const wait = ms => new Promise(r => { const done = () => { waits.delete(done); clearTimeout(id); r(); }, id = setTimeout(done, ms * speed()); waits.add(done); });
+  const hurry = () => { rush = true; for (const done of waits) done(); };
 
   function show(state) {   // adopt without animation
     S = state; lines = [0, 0]; sprites.clear();
@@ -58,7 +61,7 @@ export function createView(canvas, audio, opts, covered, own) {
     return new Promise(done => {
       const from = items.map(({ sp }) => ({ x: sp.x, y: sp.y, z: sp.z })), t0 = performance.now(), len = Math.max(1, ms * speed());
       const frame = now => {
-        const t = Math.min(1, Math.max(0, (now - t0) / len));
+        const t = rush ? 1 : Math.min(1, Math.max(0, (now - t0) / len));
         items.forEach(({ sp, to }, n) => { for (const key in to) sp[key] = from[n][key] + (to[key] - from[n][key]) * ease(t); });
         t < 1 ? requestAnimationFrame(frame) : done();
       };
@@ -103,7 +106,7 @@ export function createView(canvas, audio, opts, covered, own) {
     const own = new Set(runs.map(({ b }) => b.i)), full = Math.max(...runs.map(o => o.end), ...at.values()) + GONE, len = Math.min(full, 2600) * speed(), begun = performance.now(), left = new Set(q.gone), burstAt = new Set();
     await new Promise(done => {
       const frame = now => {
-        const t = Math.max(0, now - begun) / len * full;
+        const t = rush ? full : Math.max(0, now - begun) / len * full;
         for (const [b, t0] of starts) if (t >= t0) { starts.delete(b); beams.push({ ...b, life: 1 }); audio.play(b.k === 'bomb' || b.k === 'magnet' ? b.k : 'line', { power: 1 }); }
         runners = runs.filter(o => t >= o.t0 && t < o.end).map(o => ({ art: o.art, at: o.where(t), hop: Math.abs(Math.sin((t - o.t0) / (t - o.t0 < READY ? READY : 180) * Math.PI)) * (t - o.t0 < READY ? 8 : 4) }));
         for (const c of left) {
@@ -321,6 +324,7 @@ export function createView(canvas, audio, opts, covered, own) {
     if (S.trial && S.moves === S.trial && steps.some(q => q.k === 'swap')) { audio.play('expire'); say('Windrad steht still', SIZE / 2, SIZE / 2, '#c9d3d8', 22); }
     const alive = new Set(S.grid.map(c => c?.id));
     for (const id of sprites.keys()) if (!alive.has(id)) sprites.delete(id);
+    rush = false;
   }
   async function refuse(a, b) {
     if (!S.grid[a] || !S.grid[b] || S.grid[a].lock || S.grid[b].lock || S.grid[a].t === STONE || S.grid[b].t === STONE) { audio.play('nope'); return; }
@@ -329,6 +333,7 @@ export function createView(canvas, audio, opts, covered, own) {
     audio.play('nope');
     const A = sprites.get(S.grid[a].id), B = sprites.get(S.grid[b].id);
     await tween(120, smooth, [{ sp: A, to: { x: px(a), y: py(a) } }, { sp: B, to: { x: px(b), y: py(b) } }]);
+    rush = false;
   }
 
   function bracket(i, c, grow) {
@@ -504,5 +509,5 @@ export function createView(canvas, audio, opts, covered, own) {
     if (!calm.matches) tween(1400, t => Math.sin(t * Math.PI), [{ sp: sprites.get(S.grid[i].id), to: { z: 1.15 } }]);
   }
   const pop = (i, t) => burst(i, t, 9, table.middle(S.mini, i));
-  return { ui, pop, yawn, pointAt, show, play, refuse, cellAt, announce: text => say(text, SIZE / 2, SIZE / 2, '#ffd447', 24) };
+  return { ui, pop, yawn, pointAt, show, play, hurry, refuse, cellAt, announce: text => say(text, SIZE / 2, SIZE / 2, '#ffd447', 24) };
 }
